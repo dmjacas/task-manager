@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -24,6 +25,7 @@ type TaskHandler struct {
 	repo   repository.TaskRepository
 	cursor pagination.Strategy
 	now    func() time.Time
+	logger *slog.Logger
 }
 
 // NewTaskHandler builds the handler with production defaults.
@@ -32,6 +34,7 @@ func NewTaskHandler(repo repository.TaskRepository) *TaskHandler {
 		repo:   repo,
 		cursor: pagination.NewKeyset(),
 		now:    func() time.Time { return time.Now().UTC() },
+		logger: slog.Default(),
 	}
 }
 
@@ -87,7 +90,7 @@ func (h *TaskHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	items, next, hasMore, err := h.repo.List(r.Context(), identity.ID, limit, cursorPtr)
 	if err != nil {
-		writeInternal(w, r, err)
+		h.writeInternal(w, r, err)
 		return
 	}
 	if items == nil {
@@ -124,11 +127,11 @@ func (h *TaskHandler) Create(w http.ResponseWriter, r *http.Request) {
 		Title:       title,
 		Description: description,
 		Status:      domain.StatusPending,
-		CreatedAt:   h.now(),
+		CreatedAt:   domain.StoredTime(h.now()),
 	}
 	created, err := h.repo.Create(r.Context(), task)
 	if err != nil {
-		writeInternal(w, r, err)
+		h.writeInternal(w, r, err)
 		return
 	}
 	w.Header().Set("Location", "/api/v1/tasks/"+created.ID)
@@ -143,7 +146,7 @@ func (h *TaskHandler) Get(w http.ResponseWriter, r *http.Request) {
 	}
 	task, err := h.repo.Get(r.Context(), identity.ID, chi.URLParam(r, "id"))
 	if err != nil {
-		writeRepoError(w, r, err)
+		h.writeRepoError(w, r, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, task)
@@ -182,7 +185,7 @@ func (h *TaskHandler) Patch(w http.ResponseWriter, r *http.Request) {
 		Description: req.Description,
 	})
 	if err != nil {
-		writeRepoError(w, r, err)
+		h.writeRepoError(w, r, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, task)
@@ -196,7 +199,7 @@ func (h *TaskHandler) Complete(w http.ResponseWriter, r *http.Request) {
 	}
 	task, err := h.repo.Complete(r.Context(), identity.ID, chi.URLParam(r, "id"))
 	if err != nil {
-		writeRepoError(w, r, err)
+		h.writeRepoError(w, r, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, task)
@@ -209,7 +212,7 @@ func (h *TaskHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.repo.Delete(r.Context(), identity.ID, chi.URLParam(r, "id")); err != nil {
-		writeRepoError(w, r, err)
+		h.writeRepoError(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -272,18 +275,21 @@ func writeValidationError(w http.ResponseWriter, r *http.Request, err error) {
 	writeValidation(w, r, []domain.FieldError{{Field: "body", Message: "is invalid"}})
 }
 
-func writeRepoError(w http.ResponseWriter, r *http.Request, err error) {
+func (h *TaskHandler) writeRepoError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, domain.ErrNotFound):
 		httpx.WriteProblem(w, httpx.ProblemFor(http.StatusNotFound, "Not found", "Task not found", r.URL.Path))
 	case errors.Is(err, domain.ErrValidation):
 		writeValidationError(w, r, err)
 	default:
-		writeInternal(w, r, err)
+		h.writeInternal(w, r, err)
 	}
 }
 
-func writeInternal(w http.ResponseWriter, r *http.Request, err error) {
-	_ = err // logged by the access-log / error middleware in production
+// writeInternal logs the original error and answers a generic 500: the cause
+// (e.g. FAILED_PRECONDITION for a missing index) never reaches the client.
+func (h *TaskHandler) writeInternal(w http.ResponseWriter, r *http.Request, err error) {
+	h.logger.Error("request failed", "error", err, "method", r.Method, "path", r.URL.Path,
+		"request_id", r.Header.Get("X-Request-Id"))
 	httpx.WriteProblem(w, httpx.ProblemFor(http.StatusInternalServerError, "Internal error", "Unexpected server error", r.URL.Path))
 }

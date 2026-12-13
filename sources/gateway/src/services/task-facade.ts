@@ -16,6 +16,7 @@ export class TaskFacade implements TaskService {
     private readonly client: TaskApi,
     private readonly meTtlMs = 60_000,
     private readonly now: () => number = () => Date.now(),
+    private readonly meMaxEntries = 1000,
   ) {}
 
   list(user: UserIdentity, query: ListQuery) {
@@ -48,8 +49,28 @@ export class TaskFacade implements TaskService {
     if (cached && cached.expiresAt > this.now()) {
       return cached.user;
     }
+    this.meCache.delete(user.id); // re-insert so Map order = age
+    if (this.meCache.size >= this.meMaxEntries) this.evict();
     this.meCache.set(user.id, { user, expiresAt: this.now() + this.meTtlMs });
     return user;
+  }
+
+  /** Bounded cache: drop expired entries, then the oldest if still full. */
+  private evict(): void {
+    const now = this.now();
+    for (const [id, entry] of this.meCache) {
+      if (entry.expiresAt <= now) this.meCache.delete(id);
+    }
+    while (this.meCache.size >= this.meMaxEntries) {
+      const oldest = this.meCache.keys().next().value;
+      if (oldest === undefined) break;
+      this.meCache.delete(oldest);
+    }
+  }
+
+  /** Visible for tests. */
+  get meCacheSize(): number {
+    return this.meCache.size;
   }
 }
 

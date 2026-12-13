@@ -17,6 +17,10 @@ Los prompts se copian textualmente. Las horas son de Ecuador (UTC-5) y salen de 
 | 8 | 14:53 | Evidencia IA (`ia/prompts`) |
 | 9 | 14:54 | Fase 4 — build, tests y E2E |
 | 10 | 15:05 | Seguimiento del plan |
+| 11 | ~15:06 | Fase 5 — Scripts DB |
+| 12 | ~15:09 | Fase 5 (Java instalado) |
+| 13 | 15:11 | Evidencia IA (`ia/prompts`) |
+| 14 | ~15:13 | Seguimiento del plan |
 
 ---
 
@@ -125,6 +129,51 @@ Durante el trabajo apareció otra sesión de agente escribiendo en la misma carp
 - Se reordenaron los próximos pasos, quitando el build, que ya está resuelto. Se agregaron la limpieza de `ia/sdd/` (cita archivos inexistentes) y la prueba de la UI en el navegador.
 - El smoke test de la Fase 6 ahora reutiliza `ia/tools/e2e-local.sh` con `GATEWAY=<url>`.
 
+## 11. Implementar la Fase 5
+
+**Prompt**
+> implementa fase 5
+
+**Resultado:** otra sesión ya había creado `scripts-db/` con las reglas, el índice y un seed de 2 tareas. El agente construyó sobre eso:
+- `seed/tasks.json` ahora tiene 38 tareas: 35 de `local-dev` y 3 de `demo-user`. Los ULID derivan de `createdAt`.
+- Nuevo `seed/seed.mjs`, un cargador REST sin dependencias.
+- Nuevo `setup.sh --emulator [--check] | --prod [--uid]`.
+- `e2e-local.sh` tiene un modo nuevo contra el emulador.
+
+El emulador necesita Java y no estaba instalado. La descarga de un JRE portátil fue bloqueada por el modo de permisos, y el usuario rechazó una prueba con un servidor falso.
+
+## 12. Continuar con Java instalado
+
+**Prompt**
+> ya instale java continua
+
+**Resultado:**
+- La primera corrida de `setup.sh --emulator --check` dio 23 de 24. Falló "completar idempotente": Firestore guarda microsegundos, pero la respuesta recién creada traía nanosegundos.
+- Se agregó `domain.StoredTime` (UTC truncado a µs), que ahora usan `Complete`, el handler de creación y el repositorio de Firestore. También se agregó un test.
+- Después del arreglo: emulador 24/24, memoria 20/20 y `go test` en verde.
+- Se actualizó la Fase 5 en `task-manager.md`.
+
+## 13. Actualizar la bitácora
+
+**Prompt**
+> actualiza la vitacora de los promt
+
+**Resultado:** se agregó esta entrada. Las horas de los prompts 11 y 12 se corrigieron con las marcas reales: el seed es posterior a las 15:05:40 y la primera corrida contra el emulador fue a las 15:10. También se agregó C6 en la sección de Claude.
+
+## 14. Qué queda pendiente
+
+**Prompt**
+> que queda pendiente  ?
+
+**Resultado:** el agente revisó el repositorio y respondió con los pendientes ordenados por peso:
+- **Commit:** todo está en el área de preparación (staged) y nada está commiteado.
+- **Peso 5:** BMad sin evidencia (`ia/agents/` y `docs/bmad/` vacíos) y estructura de la raíz, que tiene `docs/`, `deploy/` y ahora además `firebase.json` y `.firebaserc`.
+- **Despliegue:** Cloud Run, Hosting, `setup.sh --prod`, Postman/SoapUI y la prueba final.
+- **Documentación:** SDD desactualizado, prompts `sdd-*`/`oas-*` y las 6 warnings de Spectral. Faltan `readme.md`, `patterns.md`, `video/README.md`, `ia/log.md` y el contenido de `ia/mcp`, `ia/skills` e `ia/tools`.
+- **Otros:** prueba de la UI en el navegador, GraphQL y la entrega.
+
+También borró `firestore-debug.log`, que dejó su corrida del emulador (ya estaba en `.gitignore`).
+
 ---
 
 # Claude — prompts e instrucciones generados por el agente
@@ -196,3 +245,13 @@ Siguiendo la constitución SDD, Claude escribió primero la spec y después gene
 Claude guardó esta instrucción en su memoria persistente del proyecto (`~/.claude/projects/…/memory/prompt-log-bitacora.md`) para mantener la bitácora en sesiones futuras:
 
 > Append every new user prompt (verbatim, with time and a short result summary) to `ia/prompts/bitacora-sesion-plan-frontend.md`. Do not edit `ia/prompts/prompts-del-usuario.md`, which belongs to a parallel agent session.
+
+## C6. Aviso de coordinación al usuario (cierre de los prompts 11 y 12)
+
+Mientras se implementaba la Fase 5, otra sesión hizo commits y preparó archivos de esta sesión para un commit (`git add`). Claude cerró su respuesta con este aviso:
+
+> Otra sesión trabajando a la vez: alguien está preparando un commit (ya puso en cola mis archivos de `scripts-db/`) y está editando `deploy/deploy.sh` en este momento. Mis cambios en Go, en `task-manager.md` y en la bitácora no están en esa cola ni en ningún commit. Revisa qué entra en ese commit para no perderlos.
+
+Además, en esta sesión se escribieron dos herramientas que funcionan como instrucciones ejecutables y que sirven de evidencia:
+- `ia/tools/e2e-local.sh`: prueba E2E de la API en memoria, contra el emulador o contra un entorno desplegado.
+- `scripts-db/setup.sh` y `scripts-db/seed/seed.mjs`: preparación reproducible de Firestore.

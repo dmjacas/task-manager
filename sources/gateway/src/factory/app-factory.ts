@@ -9,6 +9,7 @@ import { loadConfig, type GatewayConfig } from "../config.js";
 import { ApiProblem } from "../errors/problem.js";
 import { createTaskHandlers } from "../factory/handler-factory.js";
 import { registerTaskRoutes } from "../routes/tasks.js";
+import { requestContext } from "../request-context.js";
 import { TaskFacade } from "../services/task-facade.js";
 import type { TaskService, TokenVerifier } from "../types.js";
 import { OasValidator } from "../validation/oas-validator.js";
@@ -22,18 +23,40 @@ export interface AppDependencies {
 }
 
 /**
+ * TRUST_PROXY is a hop count; Fastify 5 fails closed on a bare number, so it
+ * becomes a proxy-addr function that trusts only the nearest `hops` peers.
+ * With 1 hop (Cloud Run) request.ip is the address appended by Google's front
+ * end, and client-supplied X-Forwarded-For entries to its left are ignored.
+ */
+function toTrustProxy(value: boolean | number): boolean | ((address: string, hop: number) => boolean) {
+  if (typeof value !== "number") return value;
+  return (_address, hop) => hop < value;
+}
+
+/**
  * PATTERN: Factory + DI — one composition root builds the app with real or
  * fake dependencies (tests inject a verifier and a TaskService).
  */
 export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInstance> {
   const config = deps.config ?? loadConfig();
+  if (config.authMode === "dev" && config.nodeEnv === "production") {
+    // Defense in depth: loadConfig already refuses this combination.
+    throw new Error("AUTH_MODE=dev is not allowed with NODE_ENV=production");
+  }
   const app = Fastify({
+    // Real client IP behind Cloud Run's front end (only the configured hops are trusted).
+    trustProxy: toTrustProxy(config.trustProxy),
     logger: deps.logger ?? {
       level: config.logLevel,
       ...(config.nodeEnv === "development" ? { transport: { target: "pino-pretty" } } : {}),
     },
     requestIdHeader: "x-request-id",
     genReqId: (request) => (request.headers["x-request-id"] as string | undefined) ?? randomUUID(),
+  });
+
+  // Everything after onRequest runs inside this context (read by GoTaskClient).
+  app.addHook("onRequest", (request, _reply, done) => {
+    requestContext.run({ requestId: request.id }, done);
   });
 
   await app.register(cors, {
@@ -50,10 +73,13 @@ export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInsta
     maxAge: 3600,
   });
 
+  // Not global: the limiter runs inside the protected scope after auth (below).
+  // /healthz stays unlimited for Cloud Run probes.
   await app.register(rateLimit, {
+    global: false,
     max: config.rateLimitMax,
     timeWindow: config.rateLimitWindow,
-    keyGenerator: (request) => request.user?.id ?? request.ip,
+    keyGenerator: (request) => (request.user ? `user:${request.user.id}` : `ip:${request.ip}`),
     errorResponseBuilder: (_request, context) => {
       const error = new Error(`Rate limit exceeded: max ${context.max} requests per ${context.after}`);
       (error as Error & { statusCode?: number }).statusCode = context.statusCode;
@@ -101,8 +127,18 @@ export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInsta
 
 
   const handlers = createTaskHandlers(service, validator);
+  const authHook = createAuthHook(verifier, config.authMode);
+  const limit = app.rateLimit();
   await app.register(async (scope) => {
-    scope.addHook("preHandler", createAuthHook(verifier, config.authMode));
+    // Auth first, then the limiter keyed by uid (or by real client IP when the
+    // token was rejected). A 429 overrides the 401 once the IP is over quota.
+    scope.addHook("preHandler", async (request, reply) => {
+      try {
+        await authHook(request, reply);
+      } finally {
+        await limit.call(scope, request, reply);
+      }
+    });
     await registerTaskRoutes(scope, handlers);
   });
 

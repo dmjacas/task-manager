@@ -100,8 +100,8 @@ gcloud builds submit "${ROOT_DIR}/sources/service-go" \
   --tag="${IMAGE_BASE}/${GO_SERVICE}:latest" \
   --project="$PROJECT_ID"
 gcloud builds submit "$ROOT_DIR" \
-  --file="sources/gateway/Dockerfile" \
-  --tag="${IMAGE_BASE}/${GATEWAY_SERVICE}:latest" \
+  --config="${ROOT_DIR}/deploy/cloudbuild-gateway.yaml" \
+  --substitutions="_IMAGE=${IMAGE_BASE}/${GATEWAY_SERVICE}:latest" \
   --project="$PROJECT_ID"
 
 echo "Desplegando servicio Go privado..."
@@ -128,7 +128,7 @@ gcloud run deploy "$GATEWAY_SERVICE" \
   --project="$PROJECT_ID" \
   --service-account="$GATEWAY_RUNTIME_SA" \
   --allow-unauthenticated \
-  --set-env-vars="NODE_ENV=production,FIREBASE_PROJECT_ID=${PROJECT_ID},GO_SERVICE_URL=${GO_URL},GO_SERVICE_AUDIENCE=${GO_URL},AUTH_MODE=firebase,FRONTEND_ORIGINS=https://${FRONTEND_SITE}.web.app$(printf ',https://%s.firebaseapp.com' "$FRONTEND_SITE"),LOG_LEVEL=info"
+  --set-env-vars="^@^NODE_ENV=production@FIREBASE_PROJECT_ID=${PROJECT_ID}@GO_SERVICE_URL=${GO_URL}@GO_SERVICE_AUDIENCE=${GO_URL}@AUTH_MODE=firebase@FRONTEND_ORIGINS=https://${FRONTEND_SITE}.web.app,https://${FRONTEND_SITE}.firebaseapp.com@LOG_LEVEL=info"
 
 gcloud run services add-iam-policy-binding "$GO_SERVICE" \
   --region="$REGION" \

@@ -5,6 +5,9 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"runtime/debug"
+	"slices"
 	"strings"
 	"time"
 
@@ -40,7 +43,7 @@ func IdentityMiddleware(next http.Handler) http.Handler {
 		id := Identity{
 			ID:      strings.TrimSpace(r.Header.Get("X-User-Id")),
 			Email:   strings.TrimSpace(r.Header.Get("X-User-Email")),
-			Name:    strings.TrimSpace(r.Header.Get("X-User-Name")),
+			Name:    decodeHeader(strings.TrimSpace(r.Header.Get("X-User-Name"))),
 			Picture: strings.TrimSpace(r.Header.Get("X-User-Picture")),
 		}
 		if id.ID == "" {
@@ -52,35 +55,72 @@ func IdentityMiddleware(next http.Handler) http.Handler {
 	})
 }
 
+// decodeHeader reverses the gateway's encodeURIComponent; a malformed value is
+// kept as-is instead of failing the request.
+func decodeHeader(raw string) string {
+	decoded, err := url.PathUnescape(raw)
+	if err != nil {
+		return raw
+	}
+	return decoded
+}
+
+// TokenValidator abstracts idtoken.Validate so tests can run without network.
+type TokenValidator func(ctx context.Context, token, audience string) (*idtoken.Payload, error)
+
+// InternalAuthConfig configures the service-to-service check.
+type InternalAuthConfig struct {
+	// Audience expected in the Google ID token (the Go service URL). Empty
+	// disables the check; config.Validate forbids that in production.
+	Audience string
+	// AllowedEmails, when non-empty, restricts callers to these service
+	// accounts (claim "email" with email_verified=true).
+	AllowedEmails []string
+	// Validate defaults to idtoken.Validate.
+	Validate TokenValidator
+}
+
 // InternalAuth verifies a Google-signed ID token when an audience is
 // configured. In local development the audience is empty and the check is
-// skipped (Cloud Run IAM remains the production boundary).
+// skipped; in production config.Validate makes it mandatory.
 // PATTERN: Chain of Responsibility — this link protects the private service.
-func InternalAuth(audience string) func(http.Handler) http.Handler {
+func InternalAuth(cfg InternalAuthConfig) func(http.Handler) http.Handler {
+	validate := cfg.Validate
+	if validate == nil {
+		validate = idtoken.Validate
+	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if audience == "" {
+			if cfg.Audience == "" {
 				next.ServeHTTP(w, r)
 				return
 			}
+			deny := func(status int, title, detail, reason string, err error) {
+				slog.Warn("internal auth rejected", "reason", reason, "error", err, "path", r.URL.Path)
+				httpx.WriteProblem(w, httpx.ProblemFor(status, title, detail, r.URL.Path))
+			}
 			header := r.Header.Get("Authorization")
-			if !strings.HasPrefix(header, "Bearer ") {
-				httpx.WriteProblem(w, httpx.ProblemFor(http.StatusUnauthorized, "Unauthorized",
-					"Missing service ID token", r.URL.Path))
+			raw := strings.TrimSpace(strings.TrimPrefix(header, "Bearer "))
+			if !strings.HasPrefix(header, "Bearer ") || raw == "" {
+				deny(http.StatusUnauthorized, "Unauthorized", "Missing service ID token", "missing bearer", nil)
 				return
 			}
-			raw := strings.TrimPrefix(header, "Bearer ")
-			payload, err := idtoken.Validate(r.Context(), raw, audience)
+			payload, err := validate(r.Context(), raw, cfg.Audience)
 			if err != nil {
-				slog.Warn("invalid internal token", "error", err)
-				httpx.WriteProblem(w, httpx.ProblemFor(http.StatusUnauthorized, "Unauthorized",
-					"Invalid service ID token", r.URL.Path))
+				deny(http.StatusUnauthorized, "Unauthorized", "Invalid service ID token", "invalid token", err)
 				return
 			}
 			if payload.Issuer != "https://accounts.google.com" && payload.Issuer != "accounts.google.com" {
-				httpx.WriteProblem(w, httpx.ProblemFor(http.StatusUnauthorized, "Unauthorized",
-					"Invalid token issuer", r.URL.Path))
+				deny(http.StatusUnauthorized, "Unauthorized", "Invalid service ID token", "issuer "+payload.Issuer, nil)
 				return
+			}
+			if len(cfg.AllowedEmails) > 0 {
+				email, _ := payload.Claims["email"].(string)
+				verified, _ := payload.Claims["email_verified"].(bool)
+				if !verified || !slices.Contains(cfg.AllowedEmails, email) {
+					deny(http.StatusForbidden, "Forbidden", "Caller is not allowed", "caller "+email, nil)
+					return
+				}
 			}
 			next.ServeHTTP(w, r)
 		})
@@ -124,7 +164,8 @@ func Recover(logger *slog.Logger) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			defer func() {
 				if rec := recover(); rec != nil {
-					logger.Error("panic recovered", "panic", rec, "path", r.URL.Path)
+					logger.Error("panic recovered", "panic", rec, "path", r.URL.Path,
+						"request_id", w.Header().Get("X-Request-Id"), "stack", string(debug.Stack()))
 					httpx.WriteProblem(w, httpx.ProblemFor(http.StatusInternalServerError,
 						"Internal error", "Unexpected server error", r.URL.Path))
 				}

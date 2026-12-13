@@ -16,6 +16,7 @@ Las tres capas compilan y sus tests están en verde, y el flujo completo funcion
 | Capa | Comando | Resultado |
 |---|---|---|
 | Servicio Go | `go test ./...` | ✅ domain, handler y pagination en verde |
+| Firestore (emulador) | `scripts-db/setup.sh --emulator --check` | ✅ 38 tareas del seed, reglas niegan al cliente (403), E2E 24/24 contra Firestore |
 | Gateway | `npx vitest run` | ✅ 16/16 |
 | Front | `npx vitest run` | ✅ 30/30 en 7 archivos |
 | Front | `npx tsc --noEmit` / `next build` | ✅ sin errores; export estático de `/`, `/login` y `/tasks` |
@@ -39,7 +40,7 @@ Las tres capas compilan y sus tests están en verde, y el flujo completo funcion
 | N4 | OAS VibeCoding (5) | 🟡 | `oas/openapi.yaml` + `.spectral.yaml` OK. Faltan los prompts `ia/prompts/oas-*.md` |
 | N5 | Back en Cloud Run (4) | 🔴 | Dockerfiles listos (Go distroless, gateway `node:26-alpine`); sin desplegar |
 | N6 | Front en Firebase Hosting (4) | 🔴 | `output: 'export'` listo; no existe `firebase.json` |
-| N7 | Firestore + scripts (4) | 🔴 | `scripts-db/` **vacío** |
+| N7 | Firestore + scripts (4) | 🟡 | `scripts-db/`: rules (deny all), índice, seed de 38 tareas, `seed/seed.mjs` y `setup.sh --emulator\|--prod`; probado en el emulador. Falta `--prod` en GCP |
 | N8 | GraphQL + tests (2) | 🟡 | Tests en las 3 capas + E2E local; GraphQL no implementado |
 | N9 | 2 patrones por capa (4) | 🟢 | Ver §5 (ya marcados con `PATTERN:`); falta `sources/docs/patterns.md` |
 | E1 | SoapUI / Postman (2) | 🔴 | No hay exports en `oas/` |
@@ -60,7 +61,7 @@ Las tres capas compilan y sus tests están en verde, y el flujo completo funcion
 1. **Commit + push** de lo pendiente y confirmar que el repo es público.
 2. **BMad (peso 5):** PRD, arquitectura, stories, agentes y prompts sobre el back-end real.
 3. **Estructura de la raíz (peso 5):** mover `deploy/` → `sources/deploy/`, quitar `docs/` y pasar su contenido a `ia/` y `sources/docs/`.
-4. **`scripts-db/` (peso 4)** + prueba con el emulador.
+4. ~~**`scripts-db/` (peso 4)** + prueba con el emulador.~~ ✅ Hecho; queda correr `setup.sh --prod` en el despliegue.
 5. **Despliegue (pesos 4+4):** Cloud Run ×2 + Firebase Hosting; Postman y SoapUI contra producción; `e2e-local.sh` con `GATEWAY=<url>` como smoke test.
 6. **SDD y OAS:** actualizar `ia/sdd/` (sigue citando Tailwind 4, `task-date.ts`, `use-tasks.ts` y un modo demo que no existen), borrar `vitest.config.mts` y guardar los prompts `sdd-*` / `oas-*`.
 7. Prueba de la UI en el navegador (la E2E cubre la API, no la pantalla).
@@ -355,9 +356,12 @@ Patrones ya implementados y marcados con `PATTERN:` (pendiente: volcarlos con ar
 - [x] E2E de API local (`ia/tools/e2e-local.sh`, 20/20): 401, `/me`, crear, 3 páginas, completar, eliminar, CORS.
 - [ ] Prueba manual de la UI en el navegador con `NEXT_PUBLIC_DEV_TOKEN` + gateway `AUTH_MODE=dev` + Go con repo en memoria: crear, scroll de 3 páginas, completar y eliminar.
 
-### Fase 5 — Scripts DB y prueba local 🔴
-- [ ] `scripts-db/`: `firestore.rules` (deny all), `firestore.indexes.json` (`userId ASC, createdAt DESC, __name__ DESC`), `seed/tasks.json` (~35) y `setup.sh --emulator|--prod`.
-- [ ] Emulador + seed; recorrer 3 páginas en local contra Firestore (no solo en memoria).
+### Fase 5 — Scripts DB y prueba local ✅ (salvo `--prod`)
+- [x] `scripts-db/`: `firestore.rules` (deny all), `firestore.indexes.json` (`userId ASC, createdAt DESC, __name__ DESC`), `seed/tasks.json` (35 de `local-dev` + 3 de `demo-user` para el aislamiento) y `setup.sh --emulator|--prod`.
+- [x] `seed/seed.mjs`: carga sin dependencias vía REST (`documents:commit`), idempotente por id; `--uid` reasigna el seed a un usuario real en producción; `--reset` solo en el emulador.
+- [x] Emulador + seed; E2E contra Firestore (`setup.sh --emulator --check`, 24/24): seed visible, tarea ajena → 404, 3 páginas sin duplicados, completar, eliminar.
+- [x] Bug encontrado por esta prueba: Firestore guarda microsegundos y la respuesta de `complete`/`create` traía nanosegundos, así que la misma tarea devolvía dos `completedAt` distintos. Arreglado con `domain.StoredTime` + test.
+- [ ] `setup.sh --prod --uid <uid>` en la Fase 6. El emulador **no exige** índices compuestos: confirmar que el índice quede `READY` antes del smoke test.
 
 ### Fase 6 — Despliegue y pruebas con herramientas 🔴
 - [x] Dockerfiles multi-stage.

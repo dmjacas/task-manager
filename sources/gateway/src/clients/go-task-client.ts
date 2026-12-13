@@ -1,6 +1,7 @@
 import { GoogleAuth, type IdTokenClient } from "google-auth-library";
 import type { GatewayConfig } from "../config.js";
 import { ApiProblem, isProblemBody } from "../errors/problem.js";
+import { requestContext } from "../request-context.js";
 import type {
   CreateTaskInput,
   ListQuery,
@@ -72,7 +73,8 @@ export class GoTaskClient implements TaskApi {
       "X-User-Email": user.email,
       "X-User-Name": encodeURIComponent(user.name),
       "X-User-Picture": user.picture,
-      "X-Request-Id": crypto.randomUUID(),
+      // Same id as the gateway log line, so both services can be correlated.
+      "X-Request-Id": requestContext.getStore()?.requestId ?? crypto.randomUUID(),
     };
     try {
       headers = { ...headers, ...(await this.serviceHeaders()) };

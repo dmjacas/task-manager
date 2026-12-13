@@ -24,7 +24,7 @@ const (
 
 // Domain errors shared by repositories and handlers.
 var (
-	ErrNotFound  = errors.New("task not found")
+	ErrNotFound   = errors.New("task not found")
 	ErrValidation = errors.New("validation error")
 )
 
@@ -86,6 +86,13 @@ func Normalize(title, description string) (string, string) {
 	return strings.TrimSpace(title), strings.TrimSpace(description)
 }
 
+// StoredTime normalises an instant to what Firestore keeps: UTC with
+// microsecond precision. Without it a fresh response carries nanoseconds and a
+// later read of the same task returns a different (truncated) value.
+func StoredTime(t time.Time) time.Time {
+	return t.UTC().Truncate(time.Microsecond)
+}
+
 // Complete applies the idempotent completion transition. The returned bool
 // reports whether the task changed.
 func (t *Task) Complete(now time.Time) bool {
@@ -93,7 +100,7 @@ func (t *Task) Complete(now time.Time) bool {
 		return false
 	}
 	t.Status = StatusCompleted
-	completedAt := now.UTC()
+	completedAt := StoredTime(now)
 	t.CompletedAt = &completedAt
 	return true
 }

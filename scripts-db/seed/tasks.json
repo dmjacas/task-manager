@@ -1,21 +1,385 @@
 {
-  "description": "Ejemplos para desarrollo/emulador. No contiene datos personales ni secretos.",
+  "description": "Datos de ejemplo para el emulador y pruebas locales. 35 tareas de local-dev (usuario de AUTH_MODE=dev) y 3 de demo-user para comprobar el aislamiento. Sin datos personales ni secretos.",
   "tasks": [
     {
-      "id": "01JEVF8Y0Y5M6E4A7D8M2P3Q4R",
-      "userId": "demo-user",
-      "userEmail": "demo@example.com",
-      "title": "Revisar el tablero",
-      "description": "Validar estados y paginación de tareas.",
-      "status": "pending"
+      "id": "01M8RV1K40TMAFAAJYXPCSZ1YE",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Revisar el contrato OAS",
+      "description": "Confirmar que todas las operaciones tengan descripción.",
+      "status": "completed",
+      "createdAt": "2026-12-01T13:00:00.000Z",
+      "completedAt": "2026-12-01T18:00:00.000Z"
     },
     {
-      "id": "01JEVF8Y0Y5M6E4A7D8M2P3Q4S",
+      "id": "01M8SPXA905S6JV9YJ0HN6970F",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Configurar Firebase Auth",
+      "description": "Habilitar el proveedor de Google y el dominio de Hosting.",
+      "status": "pending",
+      "createdAt": "2026-12-01T21:07:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M8TJS1E0F2EXDSX143PG50KF",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Desplegar el servicio Go",
+      "description": "Cloud Run privado con min-instances=1.",
+      "status": "pending",
+      "createdAt": "2026-12-02T05:14:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M8VEMRK0TB321VTZ83WRT4JG",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Desplegar el gateway",
+      "description": "Cloud Run público con FRONTEND_ORIGINS correcto.",
+      "status": "completed",
+      "createdAt": "2026-12-02T13:21:00.000Z",
+      "completedAt": "2026-12-02T18:21:00.000Z"
+    },
+    {
+      "id": "01M8WAGFR04VXTEC2G4VZC2P08",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Publicar el front",
+      "description": "next build y firebase deploy --only hosting.",
+      "status": "pending",
+      "createdAt": "2026-12-02T21:28:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M8X6C6X0FTY81W17GJKC47Q9",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Probar el scroll infinito",
+      "description": "Recorrer tres páginas contra Firestore.",
+      "status": "pending",
+      "createdAt": "2026-12-03T05:35:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M8Y27Y20SWJB4K1H3EP1NR05",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Exportar colección de Postman",
+      "description": "Guardar el export en oas/.",
+      "status": "completed",
+      "createdAt": "2026-12-03T13:42:00.000Z",
+      "completedAt": "2026-12-03T18:42:00.000Z"
+    },
+    {
+      "id": "01M8YY3N70450KCX8X6RKG03PF",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Ejecutar el proyecto de SoapUI",
+      "description": "Correr la suite contra producción.",
+      "status": "pending",
+      "createdAt": "2026-12-03T21:49:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M8ZQ3TP0FFETW2PDA3GXER6N",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Escribir el README",
+      "description": "Pasos reproducibles desde cero.",
+      "status": "pending",
+      "createdAt": "2026-12-04T05:06:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M90JZHV0SZ9KQN5FASS8F8QQ",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Documentar patrones",
+      "description": "Tabla con archivo:línea en patterns.md.",
+      "status": "completed",
+      "createdAt": "2026-12-04T13:13:00.000Z",
+      "completedAt": "2026-12-04T18:13:00.000Z"
+    },
+    {
+      "id": "01M91EV9004F3B0GFEK9F5BVG8",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Grabar la demo",
+      "description": "Login, crear, completar y eliminar.",
+      "status": "pending",
+      "createdAt": "2026-12-04T21:20:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M92AQ050E0XF8D87EDSMM373",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Revisar reglas de Firestore",
+      "description": "Todo acceso directo debe estar denegado.",
+      "status": "pending",
+      "createdAt": "2026-12-05T05:27:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M936JQA0S94ZR522S3Y76QVE",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Crear el índice compuesto",
+      "description": "userId ASC, createdAt DESC, __name__ DESC.",
+      "status": "completed",
+      "createdAt": "2026-12-05T13:34:00.000Z",
+      "completedAt": "2026-12-05T18:34:00.000Z"
+    },
+    {
+      "id": "01M942EEF037CJG4ZJ9Z7VQ4PA",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Validar formato de fecha",
+      "description": "dd-mmm-yy y hh:mm en zona de Guayaquil.",
+      "status": "pending",
+      "createdAt": "2026-12-05T21:41:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M94YA5M0E2MSZ24AWV7XKDGY",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Agregar skeletons de carga",
+      "description": "Mostrar placeholders mientras llega la página.",
+      "status": "pending",
+      "createdAt": "2026-12-06T05:48:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M95QAB30SKE3V1QGT1DR7366",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Revisar accesibilidad",
+      "description": "Foco visible y etiquetas en el formulario.",
+      "status": "completed",
+      "createdAt": "2026-12-06T13:05:00.000Z",
+      "completedAt": "2026-12-06T18:05:00.000Z"
+    },
+    {
+      "id": "01M96K628033PZBKKCEQTPCFN9",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Probar el 401 sin token",
+      "description": "curl al gateway sin Authorization.",
+      "status": "pending",
+      "createdAt": "2026-12-06T21:12:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M97F1SD0EK2MZSA4AT2P2WCX",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Medir cold start",
+      "description": "Comparar con y sin instancias mínimas.",
+      "status": "pending",
+      "createdAt": "2026-12-07T05:19:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M98AXGJ0RXR7X0C9REHJXQ1D",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Revisar logs del gateway",
+      "description": "Buscar errores 5xx en Cloud Logging.",
+      "status": "completed",
+      "createdAt": "2026-12-07T13:26:00.000Z",
+      "completedAt": "2026-12-07T18:26:00.000Z"
+    },
+    {
+      "id": "01M996S7Q036DAQNG3Y88E3CSA",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Limpiar configuración duplicada",
+      "description": "Quitar vitest.config.mts del front.",
+      "status": "pending",
+      "createdAt": "2026-12-07T21:33:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M9A2MYW0DPSW3WTXJDRXS146",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Actualizar artefactos SDD",
+      "description": "plan.md y tasks.md según el código real.",
+      "status": "pending",
+      "createdAt": "2026-12-08T05:40:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M9AYGP10R6KMYG9EJ6W4EBX3",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Guardar prompts de BMad",
+      "description": "Registrar en ia/prompts los prompts de cada agente.",
+      "status": "completed",
+      "createdAt": "2026-12-08T13:47:00.000Z",
+      "completedAt": "2026-12-08T18:47:00.000Z"
+    },
+    {
+      "id": "01M9BQGVG03QWCXZ66GBZBX8XP",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Preparar el zip de entrega",
+      "description": "sources, video, oas, scripts-db, ia y readme.",
+      "status": "pending",
+      "createdAt": "2026-12-08T21:04:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M9CKCJN0D4N2DYJTKRRKTB51",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Comprar café",
+      "description": "",
+      "status": "pending",
+      "createdAt": "2026-12-09T05:11:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M9DF89T0RR2WYATVY803SVSG",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Responder correo del evaluador",
+      "description": "Confirmar la hora de inicio del examen.",
+      "status": "completed",
+      "createdAt": "2026-12-09T13:18:00.000Z",
+      "completedAt": "2026-12-09T18:18:00.000Z"
+    },
+    {
+      "id": "01M9EB40Z021Y88W6HA6XMW4YJ",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Revisar rate limit",
+      "description": "120 solicitudes por minuto por cliente.",
+      "status": "pending",
+      "createdAt": "2026-12-09T21:25:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M9F6ZR40DAYC7SCD64TV9KRY",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Probar completar dos veces",
+      "description": "La operación debe ser idempotente.",
+      "status": "pending",
+      "createdAt": "2026-12-10T05:32:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M9G2VF90QTS42D94N9JF91XN",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Probar eliminar tarea ajena",
+      "description": "Debe responder 404, no 403.",
+      "status": "completed",
+      "createdAt": "2026-12-10T13:39:00.000Z",
+      "completedAt": "2026-12-10T18:39:00.000Z"
+    },
+    {
+      "id": "01M9GYQ6E02B13VK6VDYY6KAGX",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Revisar CORS",
+      "description": "Solo el dominio de Hosting.",
+      "status": "pending",
+      "createdAt": "2026-12-10T21:46:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M9HQQBX0DVDNSMSY5G7FAG20",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Verificar variables de Cloud Run",
+      "description": "AUTH_MODE=firebase en producción.",
+      "status": "pending",
+      "createdAt": "2026-12-11T05:03:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M9JKK320QXGCNGZVDGJDN874",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Correr go test",
+      "description": "Dominio, handler y paginación.",
+      "status": "completed",
+      "createdAt": "2026-12-11T13:10:00.000Z",
+      "completedAt": "2026-12-11T18:10:00.000Z"
+    },
+    {
+      "id": "01M9KFET702HE7NDX0T28FE6QT",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Correr vitest del gateway",
+      "description": "Auth, rutas y validación OAS.",
+      "status": "pending",
+      "createdAt": "2026-12-11T21:17:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M9MBAHC0CY4XBQYWTTVSR4B4",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Correr vitest del front",
+      "description": "Componentes, adapter y cliente.",
+      "status": "pending",
+      "createdAt": "2026-12-12T05:24:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M9N768H0QEYN6ADCTM0ZV9MM",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Revisar el tachado",
+      "description": "Las tareas completadas se ven tachadas.",
+      "status": "completed",
+      "createdAt": "2026-12-12T13:31:00.000Z",
+      "completedAt": "2026-12-12T18:31:00.000Z"
+    },
+    {
+      "id": "01M9P31ZP02EF4KYXG7P67VGBH",
+      "userId": "local-dev",
+      "userEmail": "local-dev@example.com",
+      "title": "Cerrar la sesión de grabación",
+      "description": "Anotar la hora de fin en ia/log.md.",
+      "status": "pending",
+      "createdAt": "2026-12-12T21:38:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M8RYFER0V9W3ENZ832DFZ8M3",
       "userId": "demo-user",
       "userEmail": "demo@example.com",
-      "title": "Preparar la demostración",
-      "description": "Probar el flujo de inicio de sesión y creación.",
-      "status": "completed"
+      "title": "Tarea de otro usuario A",
+      "description": "No debe verse con la sesión local-dev.",
+      "status": "pending",
+      "createdAt": "2026-12-01T14:00:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M8SFMRW06KAJPZ2NSQE470R9",
+      "userId": "demo-user",
+      "userEmail": "demo@example.com",
+      "title": "Tarea de otro usuario B",
+      "description": "No debe verse con la sesión local-dev.",
+      "status": "pending",
+      "createdAt": "2026-12-01T19:00:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "01M8T0T300H6BQBK56XKRD60BN",
+      "userId": "demo-user",
+      "userEmail": "demo@example.com",
+      "title": "Tarea de otro usuario C",
+      "description": "No debe verse con la sesión local-dev.",
+      "status": "pending",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "completedAt": null
     }
   ]
 }

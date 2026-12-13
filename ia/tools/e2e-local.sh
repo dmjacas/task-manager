@@ -6,6 +6,8 @@
 # Uso:  ia/tools/e2e-local.sh            (levanta y detiene los servicios)
 #       GATEWAY=https://... TOKEN=<Firebase ID token> ia/tools/e2e-local.sh
 #         (entorno ya levantado: crea 25 tareas reales y relaja los conteos exactos)
+#       FIRESTORE_EMULATOR_HOST=localhost:8088 PROJECT_ID=<id> ia/tools/e2e-local.sh
+#         (Go contra el emulador de Firestore con el seed cargado; lo usa scripts-db/setup.sh --emulator --check)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -22,13 +24,20 @@ trap cleanup EXIT
 wait_for() { for _ in $(seq 1 60); do curl -fs "$1" >/dev/null 2>&1 && return 0; sleep 0.5; done; echo "timeout: $1"; exit 1; }
 
 FRESH=false  # true = repo en memoria recién creado: se pueden exigir conteos exactos
+SEEDED=false # true = Go contra el emulador de Firestore con scripts-db/seed cargado
 if [[ -z "${GATEWAY:-}" ]]; then
-  FRESH=true
+  if [[ -n "${FIRESTORE_EMULATOR_HOST:-}" ]]; then
+    SEEDED=true
+    REPO_ENV=(FIRESTORE_EMULATOR_HOST="$FIRESTORE_EMULATOR_HOST" FIRESTORE_PROJECT_ID="${PROJECT_ID:?PROJECT_ID requerido con el emulador}")
+  else
+    FRESH=true
+    REPO_ENV=(USE_MEMORY_REPO=true)
+  fi
   if curl -fs "http://localhost:$GO_PORT/healthz" >/dev/null 2>&1 || curl -fs "http://localhost:$GW_PORT/healthz" >/dev/null 2>&1; then
     echo "Los puertos $GO_PORT/$GW_PORT ya están en uso; detén esos procesos o cambia GO_PORT/GW_PORT."; exit 1
   fi
   (cd "$ROOT/sources/service-go" && go build -o "$LOGDIR/server" ./cmd/server)
-  (cd "$ROOT/sources/service-go" && PORT=$GO_PORT USE_MEMORY_REPO=true exec setsid "$LOGDIR/server" >"$LOGDIR/go.log" 2>&1) &
+  (cd "$ROOT/sources/service-go" && exec env PORT=$GO_PORT "${REPO_ENV[@]}" setsid "$LOGDIR/server" >"$LOGDIR/go.log" 2>&1) &
   PIDS+=($!)
   wait_for "http://localhost:$GO_PORT/healthz"
   (cd "$ROOT/sources/gateway" && NODE_ENV=test PORT=$GW_PORT AUTH_MODE=dev GO_SERVICE_URL="http://localhost:$GO_PORT" \
@@ -56,6 +65,18 @@ echo "2. Header: /me"
 check "GET /me -> 200" "$(api "$GATEWAY/api/v1/me")" 200
 if $FRESH; then check "/me trae correo" "$(jq_ 'b.email')" "local-dev@example.com"
 else check "/me trae correo" "$(jq_ '/@/.test(b.email)')" true; fi
+
+if $SEEDED; then
+  echo "2b. Seed de Firestore visible y aislado por usuario"
+  SEED="$ROOT/scripts-db/seed/tasks.json"
+  api "$GATEWAY/api/v1/tasks?limit=50" >/dev/null
+  check "local-dev ve sus 35 tareas del seed" "$(jq_ 'b.items.length + "/" + b.hasMore')" "35/false"
+  check "la primera página trae la más reciente del seed" "$(jq_ 'b.items[0].title')" "Cerrar la sesión de grabación"
+  check "fechas del seed vuelven como ISO" "$(jq_ 'b.items.at(-1).createdAt')" "2026-12-01T13:00:00Z"
+  OTHER="$(node -p "require('$SEED').tasks.find(t => t.userId !== 'local-dev').id")"
+  check "tarea de otro usuario -> 404" "$(api "$GATEWAY/api/v1/tasks/$OTHER")" 404
+  check "no se puede borrar una tarea ajena -> 404" "$(api -X DELETE "$GATEWAY/api/v1/tasks/$OTHER")" 404
+fi
 
 echo "3. Crear 25 tareas"
 created=0

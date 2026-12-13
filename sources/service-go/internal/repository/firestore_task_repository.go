@@ -88,7 +88,7 @@ func (r *FirestoreTaskRepository) Get(ctx context.Context, userID, taskID string
 
 func (r *FirestoreTaskRepository) Create(ctx context.Context, task domain.Task) (domain.Task, error) {
 	if task.CreatedAt.IsZero() {
-		task.CreatedAt = time.Now().UTC()
+		task.CreatedAt = domain.StoredTime(time.Now())
 	}
 	if _, err := r.tasks().Doc(task.ID).Set(ctx, task); err != nil {
 		return domain.Task{}, err

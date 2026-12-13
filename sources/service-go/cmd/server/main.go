@@ -14,6 +14,7 @@ import (
 	"cloud.google.com/go/firestore"
 	"github.com/dmjacas/task-manager/service-go/internal/config"
 	"github.com/dmjacas/task-manager/service-go/internal/handler"
+	"github.com/dmjacas/task-manager/service-go/internal/middleware"
 	"github.com/dmjacas/task-manager/service-go/internal/repository"
 )
 
@@ -21,6 +22,15 @@ func main() {
 	cfg := config.Load()
 	logger := newLogger(cfg.LogLevel)
 	slog.SetDefault(logger)
+
+	// Fail fast: in production the gateway's service token is mandatory.
+	if err := cfg.Validate(); err != nil {
+		logger.Error("invalid configuration, refusing to start", "error", err, "production", cfg.Production)
+		os.Exit(1)
+	}
+	if cfg.InternalAudience == "" {
+		logger.Warn("internal auth disabled: INTERNAL_AUTH_AUDIENCE is empty (local development only)")
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -48,9 +58,13 @@ func main() {
 		repo = repository.NewFirestore(client)
 	}
 
+	router := handler.NewRouter(repo, logger, middleware.InternalAuthConfig{
+		Audience:      cfg.InternalAudience,
+		AllowedEmails: cfg.InternalAllowedEmails,
+	})
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           handler.NewRouter(repo, logger, cfg.InternalAudience),
+		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

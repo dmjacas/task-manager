@@ -12,8 +12,9 @@ import (
 
 // NewRouter assembles the middleware chain and routes.
 // PATTERN: Chain of Responsibility — requestId → log → recover → internal auth → identity.
-func NewRouter(repo repository.TaskRepository, logger *slog.Logger, internalAudience string) http.Handler {
+func NewRouter(repo repository.TaskRepository, logger *slog.Logger, internalAuth middleware.InternalAuthConfig) http.Handler {
 	h := NewTaskHandler(repo)
+	h.logger = logger
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(chimw.RealIP)
@@ -23,7 +24,8 @@ func NewRouter(repo repository.TaskRepository, logger *slog.Logger, internalAudi
 	r.Get("/healthz", Health)
 
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Use(middleware.InternalAuth(internalAudience))
+		// Order matters: identity headers are only trusted after InternalAuth.
+		r.Use(middleware.InternalAuth(internalAuth))
 		r.Use(middleware.IdentityMiddleware)
 		r.Get("/me", h.Me)
 		r.Get("/tasks", h.List)

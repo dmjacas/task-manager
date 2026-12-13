@@ -14,15 +14,42 @@ export interface GatewayConfig {
   rateLimitWindow: string;
   oasPath: string;
   authMode: AuthMode;
+  /** Fastify trustProxy: number of trusted hops (Cloud Run = 1) or false. */
+  trustProxy: boolean | number;
   devUser: { id: string; email: string; name: string; picture: string };
   requestTimeoutMs: number;
 }
 
-function intFromEnv(name: string, fallback: number): number {
-  const raw = process.env[name];
+function intFromEnv(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
+  const raw = env[name];
   if (!raw) return fallback;
   const parsed = Number.parseInt(raw, 10);
   return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+/**
+ * AUTH_MODE accepts only "firebase" (default) or "dev". "dev" is refused in
+ * production, and so is any unknown value, so a typo never opens the API.
+ */
+export function resolveAuthMode(raw: string | undefined, nodeEnv: string): AuthMode {
+  const value = raw?.trim() ?? "";
+  if (nodeEnv === "production") {
+    if (value === "dev") throw new Error("AUTH_MODE=dev is not allowed with NODE_ENV=production");
+    if (value !== "" && value !== "firebase") {
+      throw new Error(`Unknown AUTH_MODE "${value}" with NODE_ENV=production (expected "firebase")`);
+    }
+  }
+  return value === "dev" ? "dev" : "firebase";
+}
+
+function trustProxyFromEnv(raw: string | undefined, nodeEnv: string): boolean | number {
+  const value = raw?.trim().toLowerCase();
+  if (!value) return nodeEnv === "production" ? 1 : false;
+  if (value === "false") return false;
+  if (value === "true") return true;
+  const hops = Number.parseInt(value, 10);
+  if (!Number.isInteger(hops) || hops < 0) throw new Error(`Invalid TRUST_PROXY "${raw}" (expected a hop count)`);
+  return hops;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig {
@@ -33,7 +60,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
 
   return {
     nodeEnv,
-    port: intFromEnv("PORT", 8081),
+    port: intFromEnv(env, "PORT", 8081),
     logLevel: env.LOG_LEVEL ?? "info",
     firebaseProjectId: env.FIREBASE_PROJECT_ID ?? "dotted-wind-332118",
     goServiceUrl,
@@ -42,16 +69,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
       .split(",")
       .map((origin) => origin.trim())
       .filter(Boolean),
-    rateLimitMax: intFromEnv("RATE_LIMIT_MAX", 120),
+    rateLimitMax: intFromEnv(env, "RATE_LIMIT_MAX", 120),
     rateLimitWindow: env.RATE_LIMIT_WINDOW ?? "1 minute",
     oasPath: env.OAS_PATH ?? defaultOas,
-    authMode: env.AUTH_MODE === "dev" ? "dev" : "firebase",
+    authMode: resolveAuthMode(env.AUTH_MODE, nodeEnv),
+    trustProxy: trustProxyFromEnv(env.TRUST_PROXY, nodeEnv),
     devUser: {
       id: env.DEV_USER_ID ?? "local-dev",
       email: env.DEV_USER_EMAIL ?? "local-dev@example.com",
       name: env.DEV_USER_NAME ?? "Local Dev",
       picture: env.DEV_USER_PICTURE ?? "",
     },
-    requestTimeoutMs: intFromEnv("REQUEST_TIMEOUT_MS", 10_000),
+    requestTimeoutMs: intFromEnv(env, "REQUEST_TIMEOUT_MS", 10_000),
   };
 }

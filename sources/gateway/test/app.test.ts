@@ -1,5 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
+import { createServer, type IncomingHttpHeaders } from "node:http";
+import type { AddressInfo } from "node:net";
+import { GoTaskClient } from "../src/clients/go-task-client.js";
+import { TaskFacade } from "../src/services/task-facade.js";
 import { buildApp } from "../src/factory/app-factory.js";
 import { loadConfig, type GatewayConfig } from "../src/config.js";
 import { ApiProblem } from "../src/errors/problem.js";
@@ -9,6 +13,7 @@ import type {
   PatchTaskInput,
   Task,
   TaskService,
+  TokenVerifier,
   UserIdentity,
 } from "../src/types.js";
 
@@ -111,6 +116,17 @@ describe("gateway", () => {
     expect(response.json()).toMatchObject({ status: 401, title: "Unauthorized" });
   });
 
+  it("rejects invalid tokens and non-Bearer schemes without calling the service", async () => {
+    service.lastUser = undefined;
+    for (const authorization of ["Bearer x", "Basic dXNlcjpwYXNz", "Bearer ", "bearer local-dev-token"]) {
+      const response = await app.inject({ method: "GET", url: "/api/v1/tasks", headers: { authorization } });
+      expect(response.statusCode, authorization).toBe(401);
+      expect(response.headers["content-type"]).toContain("application/problem+json");
+      expect(response.json()).toMatchObject({ type: expect.any(String), title: "Unauthorized", status: 401 });
+    }
+    expect(service.lastUser).toBeUndefined();
+  });
+
   it("returns /me for the authenticated user", async () => {
     const response = await app.inject({ method: "GET", url: "/api/v1/me", headers: auth });
     expect(response.statusCode).toBe(200);
@@ -208,21 +224,147 @@ describe("gateway", () => {
   });
 });
 
+class MapVerifier implements TokenVerifier {
+  async verify(token: string): Promise<UserIdentity> {
+    if (!token.startsWith("token-")) throw new Error("invalid");
+    const id = token.slice("token-".length);
+    return { id, email: `${id}@example.com`, name: id, picture: "" };
+  }
+}
+
 describe("rate limiting", () => {
-  it("returns an RFC 9457 response when exceeded", async () => {
+  async function limitedApp(overrides: Partial<GatewayConfig> = {}) {
     const app = await buildApp({
-      config: config({ rateLimitMax: 2 }),
+      config: config({ rateLimitMax: 2, ...overrides }),
+      verifier: new MapVerifier(),
       taskService: new FakeTaskService(),
       logger: false,
     });
     await app.ready();
-    const auth = { authorization: "Bearer local-dev-token" };
-    await app.inject({ method: "GET", url: "/healthz" });
-    await app.inject({ method: "GET", url: "/healthz" });
-    const response = await app.inject({ method: "GET", url: "/healthz" });
+    return app;
+  }
+  const list = (app: FastifyInstance, headers: Record<string, string>, remoteAddress = "203.0.113.7") =>
+    app.inject({ method: "GET", url: "/api/v1/tasks", headers, remoteAddress });
+
+  it("limits per authenticated user, not per IP", async () => {
+    const app = await limitedApp();
+    const a = { authorization: "Bearer token-alice" };
+    const b = { authorization: "Bearer token-bob" };
+    expect((await list(app, a)).statusCode).toBe(200);
+    expect((await list(app, a)).statusCode).toBe(200);
+    expect((await list(app, b)).statusCode).toBe(200); // same IP, own quota
+    expect((await list(app, b)).statusCode).toBe(200);
+    const response = await list(app, a);
     expect(response.statusCode).toBe(429);
     expect(response.headers["content-type"]).toContain("application/problem+json");
-    expect(response.json().status).toBe(429);
+    expect(response.headers["retry-after"]).toBeDefined();
+    expect(response.json()).toMatchObject({ status: 429, title: "Too many requests", type: expect.any(String) });
     await app.close();
+  });
+
+  it("limits unauthenticated requests by real client IP behind a trusted proxy", async () => {
+    const app = await limitedApp({ trustProxy: 1 });
+    const proxy = "169.254.1.1"; // Cloud Run front end = socket peer
+    const from = (xff: string) => list(app, { authorization: "Bearer bad", "x-forwarded-for": xff }, proxy);
+    expect((await from("198.51.100.1")).statusCode).toBe(401);
+    expect((await from("198.51.100.1")).statusCode).toBe(401);
+    expect((await from("198.51.100.1")).statusCode).toBe(429);
+    // A different client behind the same proxy has its own quota.
+    expect((await from("198.51.100.2")).statusCode).toBe(401);
+    // A forged left-most entry does not help: only the hop appended by the proxy is trusted.
+    expect((await from("10.9.9.9, 198.51.100.1")).statusCode).toBe(429);
+    await app.close();
+  });
+
+  it("does not limit /healthz (Cloud Run probes)", async () => {
+    const app = await limitedApp();
+    for (let i = 0; i < 5; i++) {
+      expect((await app.inject({ method: "GET", url: "/healthz" })).statusCode).toBe(200);
+    }
+    await app.close();
+  });
+});
+
+describe("CORS", () => {
+  it("only allows configured origins", async () => {
+    const app = await buildApp({
+      config: config({ frontendOrigins: ["http://localhost:3000", "https://app.web.app"] }),
+      taskService: new FakeTaskService(),
+      logger: false,
+    });
+    const preflight = (origin: string) =>
+      app.inject({
+        method: "OPTIONS",
+        url: "/api/v1/tasks",
+        headers: { origin, "access-control-request-method": "GET", "access-control-request-headers": "authorization" },
+      });
+    expect((await preflight("https://evil.example")).headers["access-control-allow-origin"]).toBeUndefined();
+    expect((await preflight("http://localhost:3000")).headers["access-control-allow-origin"]).toBe("http://localhost:3000");
+    expect((await preflight("https://app.web.app")).headers["access-control-allow-origin"]).toBe("https://app.web.app");
+
+    const auth = { authorization: "Bearer local-dev-token" };
+    const evil = await app.inject({ method: "GET", url: "/api/v1/tasks", headers: { ...auth, origin: "https://evil.example" } });
+    expect(evil.headers["access-control-allow-origin"]).toBeUndefined();
+    const good = await app.inject({ method: "GET", url: "/api/v1/tasks", headers: { ...auth, origin: "http://localhost:3000" } });
+    expect(good.headers["access-control-allow-origin"]).toBe("http://localhost:3000");
+    await app.close();
+  });
+});
+
+describe("errors", () => {
+  it("hides internal error messages in 500 responses", async () => {
+    const service = new FakeTaskService();
+    service.list = async () => {
+      throw new Error("firestore: connection string secret");
+    };
+    const app = await buildApp({ config: config(), taskService: service, logger: false });
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/v1/tasks",
+      headers: { authorization: "Bearer local-dev-token" },
+    });
+    expect(response.statusCode).toBe(500);
+    expect(response.headers["content-type"]).toContain("application/problem+json");
+    expect(response.body).not.toContain("secret");
+    expect(response.json()).toMatchObject({ status: 500, detail: "Unexpected server error" });
+    await app.close();
+  });
+});
+
+describe("identity propagation to Go", () => {
+  it("derives X-User-* from the verified token and forwards the X-Request-Id", async () => {
+    let seen: IncomingHttpHeaders = {};
+    const go = createServer((req, res) => {
+      seen = req.headers;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ items: [], nextCursor: null, hasMore: false }));
+    });
+    await new Promise<void>((resolve) => go.listen(0, "127.0.0.1", resolve));
+    const goUrl = `http://127.0.0.1:${(go.address() as AddressInfo).port}`;
+    const app = await buildApp({
+      config: config({ goServiceUrl: goUrl, goServiceAudience: "" }),
+      verifier: new MapVerifier(),
+      taskService: new TaskFacade(new GoTaskClient({ goServiceUrl: goUrl, goServiceAudience: "", requestTimeoutMs: 2_000 })),
+      logger: false,
+    });
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/v1/tasks",
+      headers: {
+        authorization: "Bearer token-José",
+        "x-user-id": "intruso",
+        "x-user-email": "intruso@evil.example",
+        "x-request-id": "req-e2e-1",
+      },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(seen["x-user-id"]).toBe("José");
+    expect(seen["x-user-email"]).toBe("José@example.com");
+    expect(seen["x-user-name"]).toBe("Jos%C3%A9");
+    expect(seen.authorization).toBeUndefined(); // no service audience locally
+    expect(response.headers["x-request-id"]).toBe("req-e2e-1");
+    expect(seen["x-request-id"]).toBe("req-e2e-1");
+    await app.close();
+    await new Promise((resolve) => go.close(resolve));
   });
 });

@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { buildApp } from "./factory/app-factory.js";
-import { loadConfig } from "./config.js";
+import { loadConfig, type GatewayConfig } from "./config.js";
 
 // Load .env when present (Node >=22). Missing file is not an error.
 try {
@@ -9,7 +9,14 @@ try {
   // no .env: rely on real environment variables
 }
 
-const config = loadConfig();
+let config: GatewayConfig;
+try {
+  config = loadConfig();
+} catch (error) {
+  // Invalid configuration (e.g. AUTH_MODE=dev in production): never start.
+  console.error(JSON.stringify({ level: "error", msg: "invalid gateway configuration", err: (error as Error).message }));
+  process.exit(1);
+}
 const app = await buildApp({ config });
 
 const shutdown = async (signal: string): Promise<void> => {

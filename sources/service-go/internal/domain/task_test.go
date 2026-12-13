@@ -91,3 +91,20 @@ func TestNormalize(t *testing.T) {
 		t.Fatalf("unexpected normalisation: %q %q", title, desc)
 	}
 }
+
+// Firestore keeps microseconds: the instant returned right after completing
+// must equal the one read back later, or completion looks non-idempotent.
+func TestCompleteUsesStoredPrecision(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 13, 20, 10, 5, 990461579, time.UTC)
+	task := Task{ID: "01", Status: StatusPending}
+	task.Complete(now)
+
+	want := time.Date(2026, 12, 13, 20, 10, 5, 990461000, time.UTC)
+	if !task.CompletedAt.Equal(want) {
+		t.Fatalf("completedAt = %v, want %v (microsecond precision)", task.CompletedAt, want)
+	}
+	if got := StoredTime(now.In(time.FixedZone("COT", -5*3600))); got.Location() != time.UTC || !got.Equal(want) {
+		t.Fatalf("StoredTime must return UTC microseconds, got %v", got)
+	}
+}

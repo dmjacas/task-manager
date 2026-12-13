@@ -1,20 +1,25 @@
 package handler_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/dmjacas/task-manager/service-go/internal/domain"
 	"github.com/dmjacas/task-manager/service-go/internal/handler"
+	"github.com/dmjacas/task-manager/service-go/internal/middleware"
 	"github.com/dmjacas/task-manager/service-go/internal/pagination"
 	"github.com/dmjacas/task-manager/service-go/internal/repository"
+	"google.golang.org/api/idtoken"
 )
 
 type apiTask struct {
@@ -35,7 +40,7 @@ type listBody struct {
 func newTestServer(t *testing.T, repo repository.TaskRepository) *httptest.Server {
 	t.Helper()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(handler.NewRouter(repo, logger, ""))
+	srv := httptest.NewServer(handler.NewRouter(repo, logger, middleware.InternalAuthConfig{}))
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -307,5 +312,158 @@ func TestCursorStrategyIsUsedByRepository(t *testing.T) {
 	encoded := s.Encode(pagination.Cursor{CreatedAt: time.Unix(0, 0).UTC(), ID: "x"})
 	if strings.Contains(encoded, "|") || strings.Contains(encoded, "1970") {
 		t.Fatalf("cursor must be opaque, got %q", encoded)
+	}
+}
+
+func TestMeDecodesEncodedUserName(t *testing.T) {
+	t.Parallel()
+	srv := newTestServer(t, repository.NewMemory())
+	for _, tc := range []struct{ header, want string }{
+		{"Jos%C3%A9%20P%C3%A9rez", "José Pérez"},
+		{"100%", "100%"}, // malformed escape: used as-is, no 500
+	} {
+		req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, srv.URL+"/api/v1/me", nil)
+		req.Header.Set("X-User-Id", "abc")
+		req.Header.Set("X-User-Name", tc.header)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		me := decode[map[string]string](t, resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK || me["name"] != tc.want {
+			t.Fatalf("header %q: got %d %+v", tc.header, resp.StatusCode, me)
+		}
+	}
+}
+
+// With an audience configured, X-User-Id alone never reaches a handler.
+func TestInternalAuthGuardsIdentity(t *testing.T) {
+	t.Parallel()
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	validator := func(_ context.Context, token, _ string) (*idtoken.Payload, error) {
+		if token != "good" {
+			return nil, errors.New("bad signature")
+		}
+		return &idtoken.Payload{Issuer: "https://accounts.google.com",
+			Claims: map[string]any{"email": "gw@p.iam.gserviceaccount.com", "email_verified": true}}, nil
+	}
+	srv := httptest.NewServer(handler.NewRouter(repository.NewMemory(), logger, middleware.InternalAuthConfig{
+		Audience: "https://go.example", AllowedEmails: []string{"gw@p.iam.gserviceaccount.com"}, Validate: validator,
+	}))
+	t.Cleanup(srv.Close)
+
+	if resp := request(t, http.MethodGet, srv.URL+"/healthz", "", ""); resp.StatusCode != http.StatusOK {
+		t.Fatalf("healthz must stay public, got %d", resp.StatusCode)
+	}
+	if resp := request(t, http.MethodGet, srv.URL+"/api/v1/tasks", "", "intruder"); resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("X-User-Id without service token: expected 401, got %d", resp.StatusCode)
+	}
+	req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, srv.URL+"/api/v1/me", nil)
+	req.Header.Set("Authorization", "Bearer good")
+	req.Header.Set("X-User-Id", "u1")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("valid service token: expected 200, got %d", resp.StatusCode)
+	}
+}
+
+func TestPaginationExactPageHasNoMore(t *testing.T) {
+	t.Parallel()
+	srv := newTestServer(t, repository.NewMemory())
+	for i := 0; i < 10; i++ {
+		request(t, http.MethodPost, srv.URL+"/api/v1/tasks", `{"title":"t"}`, "exact")
+	}
+	resp := request(t, http.MethodGet, srv.URL+"/api/v1/tasks?limit=10", "", "exact")
+	page := decode[listBody](t, resp.Body)
+	if len(page.Items) != 10 || page.HasMore || page.NextCursor != nil {
+		t.Fatalf("expected 10 items, hasMore=false, nextCursor=null; got %d %v %v", len(page.Items), page.HasMore, page.NextCursor)
+	}
+}
+
+func TestPaginationStableUnderInsert(t *testing.T) {
+	t.Parallel()
+	srv := newTestServer(t, repository.NewMemory())
+	for i := 0; i < 15; i++ {
+		request(t, http.MethodPost, srv.URL+"/api/v1/tasks", `{"title":"t"}`, "ins")
+	}
+	first := decode[listBody](t, request(t, http.MethodGet, srv.URL+"/api/v1/tasks?limit=10", "", "ins").Body)
+	request(t, http.MethodPost, srv.URL+"/api/v1/tasks", `{"title":"nueva"}`, "ins")
+	second := decode[listBody](t, request(t, http.MethodGet, srv.URL+"/api/v1/tasks?limit=10&cursor="+*first.NextCursor, "", "ins").Body)
+	seen := map[string]bool{}
+	for _, it := range first.Items {
+		seen[it.ID] = true
+	}
+	for _, it := range second.Items {
+		if seen[it.ID] || it.Title == "nueva" {
+			t.Fatalf("page 2 repeated or included the new task: %+v", it)
+		}
+	}
+	if len(second.Items) != 5 || second.HasMore {
+		t.Fatalf("expected the 5 remaining tasks, got %d hasMore=%v", len(second.Items), second.HasMore)
+	}
+}
+
+type failingRepo struct{ repository.TaskRepository }
+
+func (failingRepo) List(context.Context, string, int, *pagination.Cursor) ([]domain.Task, string, bool, error) {
+	return nil, "", false, errors.New("rpc error: code = FailedPrecondition desc = The query requires an index")
+}
+
+func TestInternalErrorIsLogged(t *testing.T) {
+	t.Parallel()
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&buf, nil))
+	srv := httptest.NewServer(handler.NewRouter(failingRepo{}, logger, middleware.InternalAuthConfig{}))
+	t.Cleanup(srv.Close)
+
+	resp := request(t, http.MethodGet, srv.URL+"/api/v1/tasks", "", "u")
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusInternalServerError || strings.Contains(string(body), "FailedPrecondition") ||
+		!strings.Contains(string(body), "Unexpected server error") {
+		t.Fatalf("expected generic 500, got %d %s", resp.StatusCode, body)
+	}
+	logs := buf.String()
+	for _, want := range []string{`"level":"ERROR"`, "FailedPrecondition", `"path":"/api/v1/tasks"`, `"request_id":"`} {
+		if !strings.Contains(logs, want) {
+			t.Fatalf("log missing %s: %s", want, logs)
+		}
+	}
+}
+
+func TestTaskResponseShape(t *testing.T) {
+	t.Parallel()
+	srv := newTestServer(t, repository.NewMemory())
+	resp := request(t, http.MethodPost, srv.URL+"/api/v1/tasks", `{"title":"Comprar pan"}`, "shape")
+	body := decode[map[string]any](t, resp.Body)
+	want := []string{"completedAt", "createdAt", "description", "id", "status", "title"}
+	if len(body) != len(want) {
+		t.Fatalf("expected exactly %v, got %v", want, body)
+	}
+	for _, k := range want {
+		if _, ok := body[k]; !ok {
+			t.Fatalf("missing %q in %v", k, body)
+		}
+	}
+	if body["description"] != "" || body["completedAt"] != nil || body["status"] != "pending" {
+		t.Fatalf("unexpected defaults: %v", body)
+	}
+	id, _ := body["id"].(string)
+	if !regexp.MustCompile(`^[0-9A-HJKMNP-TV-Z]{26}$`).MatchString(id) {
+		t.Fatalf("id is not a ULID: %q", id)
+	}
+	created, _ := body["createdAt"].(string)
+	parsed, err := time.Parse(time.RFC3339Nano, created)
+	if err != nil || !strings.HasSuffix(created, "Z") || !parsed.Equal(parsed.Truncate(time.Microsecond)) {
+		t.Fatalf("createdAt must be RFC 3339 UTC with µs precision: %q", created)
+	}
+
+	resp = request(t, http.MethodPost, srv.URL+"/api/v1/tasks", `{"id":"01J8ZZZZZZZZZZZZZZZZZZZZZZ","title":"x"}`, "shape")
+	if resp.StatusCode != http.StatusUnprocessableEntity {
+		t.Fatalf("client-supplied id must be rejected with 422, got %d", resp.StatusCode)
 	}
 }

@@ -38,8 +38,8 @@ func TestDecodeInvalid(t *testing.T) {
 	t.Parallel()
 	cases := []string{
 		"!!!not-base64!!!",
-		"bm90LWEtY3Vyc29y",   // "not-a-cursor"
-		"MjAyNi0xMy0xM3x4",   // bad timestamp
+		"bm90LWEtY3Vyc29y",             // "not-a-cursor"
+		"MjAyNi0xMy0xM3x4",             // bad timestamp
 		"MjAyNi0xMi0xM1QxMDowMDowMFp8", // empty id
 	}
 	for _, raw := range cases {
