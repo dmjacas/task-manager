@@ -6,14 +6,16 @@
 
 ---
 
-## Estado actual (13-dic-26, 16:06)
+## Estado actual (13-dic-26, 16:28)
 
 ### Resumen
-El código está completo y desplegado. Go y el gateway corren en Cloud Run con validación de identidad interna, el front está en Firebase Hosting, y Firestore tiene las reglas y el índice READY. El login con Google está habilitado (1 usuario registrado). El gateway publica `/health` y el bonus `POST /graphql` (revisión `00004-kr6`, 16:12). El repo es **público** y `master` está al día con `origin/master` (`59e8448`, que incluye `/ia` y las colecciones Postman/SoapUI).
+El código está completo y desplegado. Go y el gateway corren en Cloud Run con validación de identidad interna, el front está en Firebase Hosting, y Firestore tiene las reglas y el índice READY. El login con Google está habilitado (1 usuario registrado). El gateway publica `/health` y el bonus `POST /graphql` (revisión `00005-d64`, 16:20). El repo es **público** y `master` está al día con `origin/master` (`c091836`: GraphQL + `GET /api/v1/tasks/stats`), sin cambios pendientes.
 
-Lo que más puntos arriesga ahora es la **entrega**:
-- falta el video;
-- falta la prueba real de la UI en producción y la corrida de las colecciones Postman/SoapUI.
+✅ **`/tasks/stats` desplegado en las tres capas:** Go `00005-t7g` (16:19), gateway `00005-d64` (16:20) y Hosting (16:20:41; el bundle contiene `tasks/stats`). Verificado con usuario real (16:23). En el árbol local queda sin commit lo de SoapUI (proyecto corregido + reportes) y la documentación.
+
+Lo que más puntos arriesga ahora es la **entrega**: solo queda cerrar `ia/log.md` (pausas y hora de fin), commit/push, zip y correo. La corrida
+completa de Postman/SoapUI en prod es **opcional**; solo requiere un Firebase ID
+token y está documentada en `oas/README.md`.
 
 ### Verificación ejecutada
 
@@ -26,35 +28,35 @@ Lo que más puntos arriesga ahora es la **entrega**:
 | Front | `npx vitest run` / `tsc --noEmit` / `next build` | ✅ 30/30; export estático de `/`, `/login` y `/tasks` |
 | E2E local (API) | `ia/tools/e2e-local.sh` | ✅ 20/20 |
 | OAS | `spectral lint oas/openapi.yaml` | ✅ 0 errores, 0 warnings |
-| Postman / SoapUI | JSON/XML bien formados + `curl` de casos borde en local | ✅ newman local 21/21 requests, 48/48 aserciones (`oas/postman/reports/local.xml`). ✅ newman prod `--folder Public` 4/4, 8/8 (`reports/prod-public.xml`). 🟡 SoapUI 5.7.2 descargado; falta la corrida con `testrunner` y la carpeta completa en prod con token |
-| Producción | `curl` / `gcloud run services describe` | ✅ `/api/v1/tasks` sin token, con `local-dev-token` o con un token falso → 401 problem+json. ✅ `/graphql` sin token o con token falso → 401 problem+json. ✅ Go directo → 403. ✅ CORS solo para `web.app`. ✅ Hosting → 200. ✅ `/health` → 200 (revisión `00004-kr6`) |
+| Postman / SoapUI | JSON/XML bien formados + `curl` de casos borde en local | ✅ newman local 22/22 requests, 52/52 aserciones, con `/tasks/stats` (`oas/postman/reports/local.xml`). ✅ newman prod `--folder Public` 4/4, 8/8 (`reports/prod-public.xml`). ✅ SoapUI 5.7.2 `testrunner` local 3/3 casos, 79/79 aserciones; prod `Public` 10/10 (`oas/soapui/reports/`). La corrida completa en prod es **opcional**: solo requiere un Firebase ID token y está documentada en `oas/README.md` |
+| Producción | `curl` / `gcloud run services describe` | ✅ `/api/v1/tasks` sin token, con `local-dev-token` o con un token falso → 401 problem+json. ✅ `/graphql` sin token o con token falso → 401 problem+json. ✅ Go directo → 403. ✅ CORS solo para `web.app`. ✅ Hosting → 200. ✅ `/health` → 200 (revisión `00005-d64`) |
 
 ### Estado por requisito
 
 | # | Requisito (peso) | Estado | Evidencia o pendiente |
 |---|---|---|---|
-| F1 | Google SSO (4) | 🟡 | Proveedor habilitado y 1 usuario registrado. Falta la prueba en el navegador (login → `/tasks` con datos) |
+| F1 | Google SSO (4) | 🟢 | Proveedor habilitado; prueba con usuario real en producción completada (16:23, confirmada por el usuario) |
 | F2 | Header nombre + correo (4) | 🟢 | `AppHeader.tsx` (perfil de Firebase) |
-| F3 | Scroll con paginador back (5) | 🟢 | Cursor keyset en Go; tests de página exacta y de estabilidad. En prod falta probar 3 páginas con un token real |
-| F4 | Listar / crear / completar / eliminar (5) | 🟢 | `tasks/page.tsx` + endpoints. Las tarjetas Pendientes / Completadas / Total usan `GET /api/v1/tasks/stats` (antes contaban solo las páginas cargadas). Falta desplegar |
+| F3 | Scroll con paginador back (5) | 🟢 | Cursor keyset en Go; tests de página exacta y de estabilidad. Probado en prod con usuario real (16:23) |
+| F4 | Listar / crear / completar / eliminar (5) | 🟢 | `tasks/page.tsx` + endpoints. Las tarjetas Pendientes / Completadas / Total usan `GET /api/v1/tasks/stats` (antes contaban solo las páginas cargadas); E2E local 31/31 y emulador 35/35. Desplegado en las tres capas (16:20) y probado con usuario real (16:23) |
 | F5 | Tachado (4) | 🟢 | `TaskItem.tsx` con `line-through` |
 | F6 | Campos y formato de fecha (5) | 🟢 | `date-strategy.ts` + test |
 | F7 | Id del sistema (4) | 🟢 | ULID en Go |
 | N1 | BMad ≥2 agentes (5) | 🟢 | `ia/bmad/` (PRD, arquitectura, 7 stories en Review, con commit) + `ia/agents/` (5 agentes) + `ia/prompts/bmad-agentes.md` |
-| N2 | SDD front (5) | 🟢 | `ia/sdd/` v2 + `ia/prompts/sdd-frontend.md`. Falta T14 (UI contra producción) |
+| N2 | SDD front (5) | 🟢 | `ia/sdd/` v2 + `ia/prompts/sdd-frontend.md`. T14 completada (16:23) |
 | N3 | Tailwind + font-awesome (3) | 🟢 | Tailwind 3 + FA 7 |
 | N4 | OAS VibeCoding (5) | 🟢 | `oas/openapi.yaml` sin warnings + `ia/prompts/oas-vibecoding.md` |
-| N5 | Back en Cloud Run (4) | 🟢 | `task-manager-go-00003-7tn` (`INTERNAL_AUTH_*`), `task-manager-gateway-00004-kr6` (`TRUST_PROXY=1`, `/health` y `/graphql`) |
+| N5 | Back en Cloud Run (4) | 🟢 | `task-manager-go-00005-t7g` (16:19, con `/tasks/stats`), `task-manager-gateway-00005-d64` (16:20: `/health`, `/graphql`, `/tasks/stats`) |
 | N6 | Front en Firebase Hosting (4) | 🟢 | Sitio `dotted-wind-332118` |
 | N7 | Firestore + scripts (4) | 🟢 | `setup.sh --emulator` y `--prod`; índice READY |
 | N8 | GraphQL + tests (2) | 🟢 | Tests en las 3 capas + E2E. Bonus `POST /graphql` (Mercurius) con `me`, `tasks`, `task` sobre `TaskFacade` y reglas OAS; 7 tests nuevos en el gateway |
 | N9 | 2 patrones por capa (4) | 🟢 | `// PATTERN:` + `sources/docs/patterns.md` |
-| E1 | SoapUI / Postman (2) | 🟡 | `oas/postman/` (colección + entornos local/prod) y `oas/soapui/` (proyecto 5.x), 9 operaciones; ver `oas/README.md`. newman: local 21/21 y prod `Public` 4/4 (reportes JUnit en `oas/postman/reports/`). Falta SoapUI y la corrida completa en prod con token |
-| E2 | Video (estructura `/video`) | 🔴 | `video/` vacío |
+| E1 | SoapUI / Postman (2) | 🟢 | `oas/postman/` (colección + entornos local/prod) y `oas/soapui/` (proyecto 5.x), 10 operaciones REST; ver `oas/README.md`. newman: local 22/22 y prod `Public` 4/4 (reportes JUnit en `oas/postman/reports/`). SoapUI: local 79/79 y prod `Public` 10/10. La corrida completa en prod es **opcional**: solo requiere un Firebase ID token y está documentada paso a paso en `oas/README.md` (sección *Corrida completa en producción*) |
+| E2 | Video (estructura `/video`) | 🟢 | Grabación de 14:22:46 a ~16:24:54 (~2 h 02 min) en [Google Drive](https://drive.google.com/file/d/1oC1oyJ_uBAEmQNobdE7TvYWkFn_936DA/view?usp=drive_link); `video/README.md` con índice por minuto |
 | E3 | `/ia` completo (5, parte de E8) | 🟢 | `ia/skills/README.md` (5 skills del front + capacidades de Claude), `ia/mcp/README.md` (sin MCP, verificado en los transcripts), `ia/tools/README.md` y `ia/log.md`. Faltan las pausas y la hora de fin en `log.md`, y confirmar el uso de MCP de la otra sesión |
 | E4 | `readme.md` (2) | 🟢 | Arquitectura, setup, tests, seguridad y URLs; ya documenta `/health` |
 | E8 | Estructura de entrega (5) | 🟡 | Raíz ordenada: `sources/deploy/`, `ia/task-manager.md`, PDF fuera de git, Firebase justificado en la raíz. Faltan los contenidos de E2 y E3 |
-| — | Git / repo público | 🟢 | Repo público (API → 200) y `origin/master` = `59e8448`. En staging, sin commit: plan, bitácora, mejora de la colección Postman, reportes de newman y GraphQL (`mercurius`, OAS y tests) |
+| — | Git / repo público | 🟢 | Repo público (API → 200) y `origin/master` = `c091836`. Sin commit: SoapUI corregido + reportes, `oas/README.md`, plan y bitácora |
 
 ### Desviaciones respecto al plan (aceptadas)
 - **Tailwind 3**, no 4, con `tailwind.config.ts`.
@@ -78,19 +80,20 @@ Lo que más puntos arriesga ahora es la **entrega**:
 - ✅ `/ia` completo (`5edf9b6`, 15:58) y gateway redesplegado con `/health` (15:58).
 - 🟡 Colecciones Postman y SoapUI en `oas/` (~16:00). Postman ejecutado: local 21/21, prod `Public` 4/4 (16:05).
 - ✅ Paso 7 (bonus): GraphQL `POST /graphql` con `me`, `tasks` y `task`; documentado en el OAS, el README y los patrones (16:10).
+- ✅ Totales reales en la UI: `GET /api/v1/tasks/stats` en Go (COUNT de Firestore), gateway, OAS, front, E2E y colecciones (~16:14). Commit `c091836`. ✅ Desplegado en Go, gateway y Hosting (16:19–16:20).
+- ✅ SoapUI ejecutado: local 3/3 casos, 79/79 aserciones; prod `Public` 10/10 (16:21).
+- ✅ E1 cerrado (16:28): la corrida completa en prod queda como **opcional** (solo requiere un Firebase ID token) y documentada paso a paso en `oas/README.md`.
 
 ### Próximos pasos, en orden de puntos en juego
 1. ~~**Hacer público el repo**~~ ✅ (16:06): público y con push. Queda hacer commit de lo que está en staging al cerrar cada bloque.
 2. ~~**Completar `/ia` (peso 5)**~~ ✅ (~15:56): READMEs de `skills/`, `mcp/` y `tools/` y `ia/log.md`. Quedan dos pendientes: completar las pausas y la hora de fin en `log.md`, y confirmar si la otra sesión usó MCP.
 3. ~~**Redesplegar solo el gateway**~~ ✅ (15:58): `00003-x66`, `/health` → 200.
-4. **Prueba con un usuario real:**
-   - login en Hosting;
-   - `GATEWAY=<url> TOKEN=<ID token> ia/tools/e2e-local.sh`, que crea 25 tareas: 3 páginas;
-   - recorrer la UI (crear, completar, eliminar, scroll) y cerrar T14 y la story 3.2.
-5. **Postman y SoapUI** 🟡 (16:05): newman local 21/21 y prod `Public` 4/4. Falta correr SoapUI (`testrunner`) y la colección completa en prod con un token real (va junto con el paso 4), y mostrar ambos en el video.
-6. **Video:** grabación del proceso + `video/README.md` con un índice por minuto (BMad, SDD, OAS).
-7. ~~GraphQL, solo si sobra tiempo (peso 2)~~ ✅ (16:10): `POST /graphql` con Mercurius sobre la misma fachada, OAS y 7 tests.
-8. Zip de la entrega y correo de finalización.
+4. ~~**Terminar el despliegue de `/tasks/stats`**~~ ✅ (16:20): Go, gateway y Hosting. La verificación con token va en el paso 5.
+5. ~~**Prueba con un usuario real**~~ ✅ (16:23, confirmada por el usuario): login con Google en Hosting, tarjetas con totales reales y recorrido de la UI (crear, completar, eliminar, scroll). Cierra F1, T14 y el AC 4 de la story 3.2.
+6. ~~**Postman y SoapUI**~~ ✅ (16:27): newman local 22/22 y prod `Public` 4/4; SoapUI local 79/79 y prod `Public` 10/10. La corrida completa en prod queda **opcional** (solo requiere un Firebase ID token) y documentada en `oas/README.md`; falta mostrar ambas suites en el video.
+7. ~~**Video**~~ ✅: grabación en [Google Drive](https://drive.google.com/file/d/1oC1oyJ_uBAEmQNobdE7TvYWkFn_936DA/view?usp=drive_link) e índice por minuto en `video/README.md`. Opcional: revisar los minutos (±2 min).
+8. ~~GraphQL, solo si sobra tiempo (peso 2)~~ ✅ (16:10): `POST /graphql` con Mercurius sobre la misma fachada, OAS y 7 tests.
+9. Completar pausas y hora de fin en `ia/log.md`; zip de la entrega y correo de finalización.
 
 ### Riesgo operativo detectado
 Dos sesiones de agente editaron `sources/frontend` al mismo tiempo y se sobrescribieron archivos. **A partir de ahora, un solo agente por carpeta.**

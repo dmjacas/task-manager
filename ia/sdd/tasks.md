@@ -13,4 +13,4 @@
 - [x] T11 Modo de desarrollo local con `NEXT_PUBLIC_DEV_TOKEN` (reemplaza el modo demo de la v1).
 - [x] T12 `npm run build` (export estático) y `npm test` en verde (30/30).
 - [x] T13 Quitar el `vitest.config.mts` duplicado; queda solo `vitest.config.ts`.
-- [ ] T14 Probar la UI en el navegador contra producción (SSO real, 3 páginas de scroll).
+- [x] T14 Probar la UI en el navegador contra producción (SSO real, 3 páginas de scroll). Completada el 13-dic-26 a las 16:23, confirmada por el usuario.

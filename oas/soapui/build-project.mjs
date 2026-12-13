@@ -60,27 +60,29 @@ const headers = (auth, hasBody) => {
 
 const assertion = (type, name, config) =>
   `<con:assertion type="${type}" id="${id()}" name="${esc(name)}"><con:configuration>${config}</con:configuration></con:assertion>`;
+// SoapUI always sends Content-Type: application/json on POST/DELETE, and Fastify answers 400 to an
+// empty JSON body (same rule the front and e2e-local.sh follow), so complete/delete send {}, which the gateway ignores.
+// Native assertions only: SoapUI 5.7.2 bundles a Groovy that cannot compile scripts on Java 21+
+// ("Unsupported class file major version 65"), so no GroovyScriptAssertion and no ${=...} expansions.
 const status = (codes) => assertion("Valid HTTP Status Codes", `HTTP ${codes}`, `<codes>${codes}</codes>`);
-const groovy = (name, script) => assertion("GroovyScriptAssertion", name, `<scriptText>${esc(script.trim())}</scriptText>`);
-
-const JSON_ = "def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)";
-const TC = "def tc = messageExchange.modelItem.testStep.testCase";
-const problem = (code) =>
-  groovy(
-    "problem+json (RFC 9457)",
-    `
-assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
-${JSON_}
-assert j.type && j.title && j.status == ${code}`,
+const jsonEq = (path, value, name = `${path} = ${value}`) =>
+  assertion(
+    "JsonPath Match",
+    name,
+    `<path>${esc(path)}</path><content>${esc(String(value))}</content><allowWildcards>false</allowWildcards><ignoreNamspaceDifferences>false</ignoreNamspaceDifferences><ignoreComments>false</ignoreComments>`,
   );
-const taskShape = groovy(
-  "Task cumple el schema del OAS",
-  `
-${JSON_}
-assert j.keySet() == ['id','title','description','status','createdAt','completedAt'] as Set
-assert j.id ==~ /^[0-9A-HJKMNP-TV-Z]{26}$/
-assert j.status in ['pending','completed']`,
-);
+const jsonHas = (path) =>
+  assertion(
+    "JsonPath Existence Match",
+    `${path} existe`,
+    `<path>${esc(path)}</path><content>true</content><allowWildcards>false</allowWildcards><ignoreNamspaceDifferences>false</ignoreNamspaceDifferences><ignoreComments>false</ignoreComments>`,
+  );
+const contains = (token, name) =>
+  assertion("Simple Contains", name, `<token>${esc(token)}</token><ignoreCase>false</ignoreCase><useRegEx>false</useRegEx>`);
+
+// RFC 9457 body: type + title + matching status.
+const problem = (code) => [jsonHas("$.type"), jsonHas("$.title"), jsonEq("$.status", code)];
+const taskShape = ["$.id", "$.title", "$.description", "$.status", "$.createdAt"].map(jsonHas);
 
 const step = (name, op, { auth = "Bearer ${#Project#token}", body, query = {}, idValue, asserts }) => {
   const r = byOp[op];
@@ -96,7 +98,7 @@ const step = (name, op, { auth = "Bearer ${#Project#token}", body, query = {}, i
             <con:endpoint>\${#Project#baseUrl}</con:endpoint>
             <con:request>${body ? esc(JSON.stringify(body)) : ""}</con:request>
             <con:originalUri>\${#Project#baseUrl}${r.path}</con:originalUri>
-            ${asserts.join("\n            ")}
+            ${asserts.flat().join("\n            ")}
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
             <con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/>
             <con:parameters>${params.map(([k, v]) => `<entry key="${k}" value="${esc(v)}" xmlns="http://eviware.com/soapui/config"/>`).join("")}</con:parameters>
@@ -104,6 +106,25 @@ const step = (name, op, { auth = "Bearer ${#Project#token}", body, query = {}, i
         </con:config>
       </con:testStep>`;
 };
+
+// Property Transfer: copies a JSONPath of a previous response into a TestCase property.
+const transfer = (sourceStep, path, property) => `<con:testStep type="transfer" name="${esc(`guardar ${property}`)}" id="${id()}">
+        <con:settings/>
+        <con:config xsi:type="con:PropertyTransfersStep" ${XSI}>
+          <con:transfers setNullOnMissingSource="false" transferTextContent="true" failOnError="true" ignoreEmpty="false" transferToAll="false" entitize="false" transferChildNodes="false">
+            <con:name>${property}</con:name>
+            <con:sourceType>Response</con:sourceType>
+            <con:sourceStep>${esc(sourceStep)}</con:sourceStep>
+            <con:sourcePath>${esc(path)}</con:sourcePath>
+            <con:targetType>${property}</con:targetType>
+            <con:targetStep>#TestCase#</con:targetStep>
+            <con:targetPath/>
+            <con:type>JSONPATH</con:type>
+            <con:targetTransferType>XPATH</con:targetTransferType>
+            <con:upgraded>true</con:upgraded>
+          </con:transfers>
+        </con:config>
+      </con:testStep>`;
 
 const testCase = (name, steps, props = []) => `<con:testCase id="${id()}" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="${esc(name)}" searchProperties="true">
       <con:settings/>
@@ -114,64 +135,38 @@ const testCase = (name, steps, props = []) => `<con:testCase id="${id()}" failOn
 const suite = `<con:testSuite id="${id()}" name="Task Manager">
     <con:settings/><con:runType>SEQUENTIAL</con:runType>
     ${testCase("Public", [
-      step("GET /health", "getPublicHealth", {
-        auth: null,
-        asserts: [status(200), groovy("body {status: ok}", `${JSON_}\nassert j == [status: 'ok']`)],
-      }),
+      step("GET /health", "getPublicHealth", { auth: null, asserts: [status(200), jsonEq("$.status", "ok")] }),
       step("GET /tasks sin token -> 401", "listTasks", { auth: null, asserts: [status(401), problem(401)] }),
       step("GET /tasks token inválido -> 401", "listTasks", { auth: "Bearer not-a-jwt", asserts: [status(401), problem(401)] }),
     ])}
     ${testCase(
       "Tasks lifecycle",
       [
-        step("GET /me", "getMe", {
-          asserts: [status(200), groovy("perfil con nombre y correo", `${JSON_}\nassert j.keySet() == ['id','name','email','picture'] as Set\nassert j.email.contains('@')`)],
-        }),
+        step("GET /me", "getMe", { asserts: [status(200), ["$.id", "$.name", "$.email"].map(jsonHas), contains("@", "email con @")] }),
         step("POST /tasks", "createTask", {
-          body: { title: "SoapUI ${=System.currentTimeMillis()}", description: "Creada por el proyecto SoapUI" },
-          asserts: [
-            status(201),
-            taskShape,
-            groovy(
-              "pending y guarda taskId",
-              `${JSON_}\nassert j.status == 'pending' && j.completedAt == null\nassert messageExchange.responseHeaders['Location'][0].contains(j.id)\n${TC}\ntc.setPropertyValue('taskId', j.id)`,
-            ),
-          ],
+          body: { title: "SoapUI tarea", description: "Creada por el proyecto SoapUI" },
+          asserts: [status(201), taskShape, jsonEq("$.status", "pending"), jsonEq("$.title", "SoapUI tarea")],
         }),
+        transfer("POST /tasks", "$.id", "taskId"),
         step("GET /tasks/stats", "getTaskStats", {
-          asserts: [
-            status(200),
-            groovy("total = pending + completed", `${JSON_}\nassert j.keySet() == ['total','pending','completed'] as Set\nassert j.total == j.pending + j.completed\nassert j.pending >= 1`),
-          ],
+          asserts: [status(200), ["$.total", "$.pending", "$.completed"].map(jsonHas)],
         }),
-        step("GET /tasks/{id}", "getTask", {
-          asserts: [status(200), taskShape, groovy("es la tarea creada", `${JSON_}\n${TC}\nassert j.id == tc.getPropertyValue('taskId')`)],
-        }),
+        step("GET /tasks/{id}", "getTask", { asserts: [status(200), taskShape, jsonEq("$.id", "${#TestCase#taskId}", "es la tarea creada")] }),
         step("PATCH /tasks/{id}", "updateTask", {
           body: { title: "SoapUI editada" },
-          asserts: [status(200), taskShape, groovy("título actualizado", `${JSON_}\nassert j.title == 'SoapUI editada'`)],
+          asserts: [status(200), taskShape, jsonEq("$.title", "SoapUI editada")],
         }),
         step("GET /tasks?limit=1", "listTasks", {
           query: { limit: "1" },
-          asserts: [
-            status(200),
-            groovy(
-              "TaskList y la más reciente primero",
-              `${JSON_}\n${TC}\nassert j.keySet() == ['items','nextCursor','hasMore'] as Set\nassert j.items.size() == 1\nassert j.items[0].id == tc.getPropertyValue('taskId')\nassert j.hasMore == (j.nextCursor != null)`,
-            ),
-          ],
+          asserts: [status(200), jsonHas("$.hasMore"), jsonEq("$.items[0].id", "${#TestCase#taskId}", "la más reciente primero")],
         }),
-        step("POST /tasks/{id}/complete", "completeTask", {
-          asserts: [
-            status(200),
-            taskShape,
-            groovy("completed con completedAt", `${JSON_}\nassert j.status == 'completed' && j.completedAt\n${TC}\ntc.setPropertyValue('completedAt', j.completedAt)`),
-          ],
-        }),
+        step("POST /tasks/{id}/complete", "completeTask", { body: {}, asserts: [status(200), taskShape, jsonEq("$.status", "completed"), jsonHas("$.completedAt")] }),
+        transfer("POST /tasks/{id}/complete", "$.completedAt", "completedAt"),
         step("POST /tasks/{id}/complete (idempotente)", "completeTask", {
-          asserts: [status(200), groovy("conserva el completedAt original", `${JSON_}\n${TC}\nassert j.completedAt == tc.getPropertyValue('completedAt')`)],
+          body: {},
+          asserts: [status(200), jsonEq("$.completedAt", "${#TestCase#completedAt}", "conserva el completedAt original")],
         }),
-        step("DELETE /tasks/{id}", "deleteTask", { asserts: [status(204)] }),
+        step("DELETE /tasks/{id}", "deleteTask", { body: {}, asserts: [status(204)] }),
         step("GET /tasks/{id} tras borrar -> 404", "getTask", { asserts: [status(404), problem(404)] }),
       ],
       ["taskId", "completedAt"],

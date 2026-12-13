@@ -41,7 +41,21 @@ Los prompts se copian textualmente. Las horas son de Ecuador (UTC-5) y salen de 
 | 30 | 15:53 | Seguimiento del plan |
 | 31 | ~15:56 | Evidencia IA (`/ia`) |
 | 31 | — | Evidencia IA (`ia/prompts`) |
+| 32 | ~15:57 | Seguimiento del plan |
+| 33 | ~16:00 | Postman y SoapUI (E1) |
+| 34 | 16:01 | Seguimiento del plan |
+| 35 | ~16:05 | Ejecutar colecciones (Postman) |
+| 36 | 16:06 | Seguimiento del plan |
 | 37 | 16:10 | Bonus GraphQL (N8) |
+| 38 | ~16:13 | Totales reales (API + front) |
+| 39 | 16:16 | Seguimiento del plan |
+| 40 | ~16:20 | SoapUI |
+| 41 | 16:22 | Seguimiento del plan |
+| 42 | ~16:23 | Prueba con usuario real (T14) |
+| 43 | ~16:20 | Despliegue completo (Go, gateway, Hosting) |
+| 44 | 16:24 | Actualizar la bitácora |
+| 45 | ~16:26 | Índice del video (E2) |
+| 46 | 16:28 | Documentar E1 (corrida opcional) |
 
 ---
 
@@ -528,7 +542,7 @@ También se marcaron en el checklist §9 los ítems ya cumplidos.
 - **E2E:** `ia/tools/e2e-local.sh` cubre ahora 7 comprobaciones GraphQL; corrida completa 27/27.
 - **Despliegue:** se reconstruyó y desplegó solo el gateway en Cloud Run, revisión `task-manager-gateway-00004-kr6`. En producción `/graphql` responde 401 `problem+json` sin token y `/health` sigue en 200.
 
-## 37. Totales reales en la lista de tareas
+## 38. Totales reales en la lista de tareas
 
 **Prompt**
 > corregir en el font y en el api que en la lista de tareas salen solo las que se filtran no el total coloca en total de las tareas en pendiente compleadas y total
@@ -546,3 +560,93 @@ También se marcaron en el checklist §9 los ítems ya cumplidos.
   - Postman local: 22/22, 52 aserciones.
 - **Se tocó con cuidado:** había otra sesión trabajando en GraphQL en el gateway, el OAS y el E2E. Se hicieron ediciones puntuales y se agregó `stats` al fake de `test/graphql.test.ts`.
 - **Pendiente:** desplegar Go, el gateway y Hosting, y verificar en producción.
+
+## 39. Actualizar el plan y listar pendientes
+
+**Prompt**
+> actualiza plan y lista pendientes
+
+**Resultado:** se actualizó "Estado actual" en `ia/task-manager.md` con la foto de las 16:16.
+- **Hallazgos nuevos:** se hizo commit y push de todo (`c091836`, árbol limpio) y el gateway se redesplegó a las 16:13 (`00004-kr6`) con `/graphql` y `/tasks/stats`. Pero Go `00004-9p4` es de las 15:58, anterior al endpoint, y Hosting sigue con el bundle viejo, así que el despliegue de los totales quedó a medias.
+- **Cambios en los pendientes:** se agregó un paso para terminar el despliegue (Go y después Hosting) y se renumeraron los pasos siguientes.
+
+## 40. Ejecutar SoapUI
+
+**Prompt**
+> paso 3
+
+**Resultado:** se corrió el proyecto con `testrunner` de SoapUI 5.7.2 contra el stack local. Hubo tres problemas, todos corregidos en `oas/soapui/build-project.mjs`:
+1. **Groovy y Java 21:** el Groovy de SoapUI 5.7.2 no compila sobre Java 21 (`Unsupported class file major version 65`) y solo hay JDK 21 instalado. Se reemplazaron todas las aserciones Groovy por nativas (JsonPath Match / Existence, Simple Contains) y Property Transfer.
+2. **Property Transfer:** el elemento correcto según `soapui.xsd` es `<con:type>JSONPATH</con:type>`, no `sourcePathLanguage`; además el esquema exige `targetPath`.
+3. **Cuerpo vacío:** SoapUI envía `Content-Type: application/json` en POST y DELETE aunque no haya cuerpo, y Fastify responde 400. Quitar `mediaType` no lo evita, así que `complete` y `delete` envían `{}`.
+
+**Resultados:**
+- local: 3/3 casos, 20 pasos y 79/79 aserciones;
+- prod, caso `Public`: 10/10;
+- reportes JUnit en `oas/soapui/reports/`, y `oas/README.md` actualizado con notas.
+
+## 41. Actualizar el plan y listar pendientes
+
+**Prompt**
+> actualiza plan y lista pendientes
+
+**Resultado:** se actualizó "Estado actual" en `ia/task-manager.md` con la foto de las 16:22.
+- **Hallazgo nuevo:** el despliegue de los totales ya se completó fuera de esta sesión: Go `00005-t7g` (16:19), gateway `00005-d64` (16:20) y Hosting (16:20:41, con un bundle que llama a `tasks/stats`).
+- **Cambios de estado:** el paso 4 pasó a ✅ y se registró SoapUI como ejecutado. Quedan sin commit el proyecto SoapUI corregido, sus reportes y la documentación.
+
+## 42. Marcar como completada la prueba con usuario real
+
+**Prompt**
+> el paso 1 marcalo como completado
+
+**Resultado:** el usuario confirmó la prueba con usuario real en producción (paso 1 de la lista de la entrada #41). Esta sesión no ejecutó ni vio esa prueba; se registra como confirmada por el usuario.
+- **Plan (`ia/task-manager.md`):** el paso 5 pasó a ✅ y F1 a 🟢. Se actualizaron F3, F4 y N2.
+- **SDD (`ia/sdd/tasks.md`):** T14 marcada como completada.
+- **BMad:** el AC 4 de la story 3.2 pasó a "Hecho".
+
+## 43. Despliegue completo
+
+**Prompt**
+> despliega
+
+**Resultado:** se ejecutó `sources/deploy/deploy.sh` con el commit `c091836`. Antes se validaron las tres capas: Go (`go test` y `go vet`), gateway (41/41 y typecheck), front (31/31) y Spectral sin errores.
+- **Revisiones nuevas:** Go `task-manager-go-00005-t7g` y gateway `task-manager-gateway-00005-d64`; Hosting se republicó con el bundle que consume `tasks/stats`, y se aplicaron reglas e índices de Firestore.
+- **Smoke test en producción:** `/`, `/login` y `/tasks` → 200; `/health` → 200; `/api/v1/tasks`, `/api/v1/tasks/stats` y `/graphql` sin token → 401 `application/problem+json`.
+- **Sin commit:** se dejaron en el árbol los cambios de la sesión paralela en `ia/` y `oas/soapui/`, ajenos a este despliegue.
+
+## 44. Actualizar la bitácora
+
+**Prompt**
+> actualiza la vitacora de promps
+
+**Resultado:** se completó el índice, al que le faltaban las entradas desde la 32, y se añadieron las entradas 43 y 44.
+- **Numeración:** se renumeraron de forma continua las entradas recientes (37–46); las referencias anteriores de `ia/tools/README.md` y de los prompts SDD/OAS apuntan a entradas ≤31 y no cambian.
+- **Contenido nuevo:** el despliegue completo de las 16:17–16:20 con las revisiones `00005` y la verificación en producción.
+
+## 45. Índice del video
+
+**Prompt**
+> paso 1
+
+**Resultado:** se tomó como el paso 1 de la lista de la entrada #41 (video).
+- **Grabación:** ya existía en `video/`: `Screencast From 2026-12-13 14-22-46.mp4`, 757 MB, de 14:22:46 a ~16:24:54. Está fuera de git por la regla `*.mp4`.
+- **`video/README.md`:** datos del archivo e índice por minuto, calculado con las marcas de `ia/log.md` y de esta bitácora (±2 min, sin haber visto el video), con el requisito y la evidencia de cada tramo y los puntos clave para el evaluador.
+- **Plan y `ia/log.md`:** E2 pasó a 🟡 y se agregó la fila de la grabación.
+- **Pendiente:** subir el video a un almacenamiento externo, pegar el enlace y revisar los minutos.
+
+## 46. Documentar E1 y dejar opcional la corrida completa en producción
+
+**Prompt**
+> 2. Postman y SoapUI completos contra producción: son opcionales. Solo hace falta tu token y los dejan mejor documentados en E1.
+
+**Resultado:** E1 pasó a 🟢. Las suites ya cubren el flujo autenticado en local y el caso público en producción; la corrida completa en prod queda explícitamente como opcional.
+- **`oas/README.md`:** nueva sección *Corrida completa en producción (opcional)* con los tres pasos para obtener el Firebase ID token desde DevTools y los comandos de newman y `testrunner` con reportes JUnit. Se advierte que el token caduca en ~1 h y no se guarda en el repo, y que las suites crean y borran sus propias tareas.
+- **`ia/task-manager.md`:** E1 🟢 con la evidencia (newman local 22/22, prod `Public` 4/4; SoapUI local 79/79, prod `Public` 10/10). El paso 6 de pendientes se cerró y se aclaró que solo falta mostrar las suites en el video. Se actualizó la revisión del gateway a `00005-d64`.
+- **Sin token del usuario:** no se ejecutó la corrida completa; queda como opcional y reproducible en dos comandos.
+
+## 43. Enlace del video
+
+**Prompt**
+> enlace del video https://drive.google.com/file/d/1oC1oyJ_uBAEmQNobdE7TvYWkFn_936DA/view?usp=drive_link
+
+**Resultado:** el enlace de Google Drive quedó en `video/README.md`. En el plan, E2 pasó a 🟢 y el paso del video a ✅. Al comprobarlo sin sesión, Drive respondió 401: el archivo todavía no se comparte con "cualquier persona con el enlace".

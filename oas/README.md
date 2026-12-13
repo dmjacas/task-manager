@@ -22,24 +22,60 @@ Local (Go con repo en memoria + gateway con `AUTH_MODE=dev`, como en `ia/tools/e
 npx newman run oas/postman/task-manager.postman_collection.json -e oas/postman/local.postman_environment.json
 ```
 
-Producción. Sin sesión solo corre la carpeta `Public`; con un Firebase ID token (tras el login en Hosting, el header `Authorization` de cualquier llamada a `/api/v1` en la pestaña Network), la colección completa:
+Producción, sin sesión. Solo corre la carpeta `Public`, que no necesita token:
 
 ```bash
 npx newman run oas/postman/task-manager.postman_collection.json -e oas/postman/prod.postman_environment.json --folder Public
-npx newman run oas/postman/task-manager.postman_collection.json -e oas/postman/prod.postman_environment.json --env-var token=<ID token>
 ```
 
 SoapUI: *File → Import Project*, o por línea de comandos:
 
 ```bash
-testrunner.sh -s"Task Manager" -PbaseUrl=https://task-manager-gateway-nccnu3pt6a-rj.a.run.app -Ptoken=<ID token> -j -f reports oas/soapui/task-manager-soapui-project.xml
+testrunner.sh -s"Task Manager" -c"Public" -PbaseUrl=https://task-manager-gateway-nccnu3pt6a-rj.a.run.app -j -f oas/soapui/reports oas/soapui/task-manager-soapui-project.xml
 ```
+
+### Corrida completa en producción (opcional)
+
+Las suites completas contra producción son **opcionales**: el flujo autenticado
+ya se cubre en local (newman y SoapUI) y en el E2E. Para ejecutarlas solo hace
+falta un Firebase ID token de una sesión real; no se guarda en el repo.
+
+1. Abrir <https://dotted-wind-332118.web.app>, iniciar sesión con Google y abrir
+   DevTools → **Network**.
+2. En cualquier llamada a `/api/v1/*`, copiar el header
+   `Authorization: Bearer <ID token>` y quedarse solo con el token.
+3. Exportarlo en la sesión de shell (caduca en ~1 h) y correr los reportes:
+
+```bash
+export TOKEN="<ID token>"
+
+npx newman run oas/postman/task-manager.postman_collection.json \
+  -e oas/postman/prod.postman_environment.json \
+  --env-var token="$TOKEN" \
+  --reporters cli,junit \
+  --reporter-junit-export oas/postman/reports/prod-full.xml
+
+testrunner.sh -s"Task Manager" \
+  -PbaseUrl=https://task-manager-gateway-nccnu3pt6a-rj.a.run.app \
+  -Ptoken="$TOKEN" -j -f oas/soapui/reports \
+  oas/soapui/task-manager-soapui-project.xml
+```
+
+Ambas suites crean sus propias tareas y las borran al final, así que se pueden
+correr contra el Firestore de producción sin seed y sin dejar datos.
 
 ## Última ejecución
 
 | Suite | Entorno | Resultado | Reporte |
 |---|---|---|---|
-| Postman (newman 6) | local, repo en memoria | 21/21 requests, 48/48 aserciones | `postman/reports/local.xml` |
+| Postman (newman 6) | local, repo en memoria | 22/22 requests, 52/52 aserciones (con `/tasks/stats`) | `postman/reports/local.xml` |
 | Postman (newman 6) | prod, `--folder Public` | 4/4 requests, 8/8 aserciones | `postman/reports/prod-public.xml` |
-| Postman completa | prod con token | pendiente (requiere un Firebase ID token) | — |
-| SoapUI 5.7.2 | local | pendiente | `soapui/reports/` |
+| Postman completa | prod con token | opcional; ver *Corrida completa en producción* | — |
+| SoapUI 5.7.2 (`testrunner`, Java 21) | local, repo en memoria | 3/3 casos, 20 pasos, 79/79 aserciones | `soapui/reports/TEST-Task_Manager-local.xml` |
+| SoapUI 5.7.2 | prod, caso `Public` | 3 pasos, 10/10 aserciones | `soapui/reports/TEST-Task_Manager-prod-public.xml` |
+
+### Notas de SoapUI
+
+- Solo usa aserciones nativas (HTTP status, JsonPath Match / Existence, Simple Contains) y Property Transfer con JSONPath. El Groovy de SoapUI 5.7.2 no compila scripts sobre Java 21 (`Unsupported class file major version 65`), así que el proyecto no tiene `GroovyScriptAssertion`.
+- SoapUI siempre envía `Content-Type: application/json` en POST y DELETE. Fastify responde 400 a un cuerpo JSON vacío, así que `complete` y `delete` envían `{}`, que el gateway ignora.
+- Para correr un solo caso: `testrunner.sh -s"Task Manager" -c"Public" -PbaseUrl=<url> …`.
