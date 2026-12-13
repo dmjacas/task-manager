@@ -462,3 +462,10 @@ También se marcaron en el checklist §9 los ítems ya cumplidos.
 - **`ia/mcp/README.md`:** según los transcripts de las 4 sesiones de Claude Code, no se usó ningún servidor MCP; solo herramientas nativas. Queda como pendiente confirmar si la otra sesión usó alguno. El agente intentó leer la base de datos local de esa otra herramienta y la política de permisos lo bloqueó, así que no se incluyó nada que no estuviera verificado.
 - **`ia/tools/README.md`:** las herramientas usadas y cómo correr `e2e-local.sh`.
 - **`ia/log.md`:** inicio a las 14:20 y línea de tiempo con evidencia (transcripts, commits, revisiones). Las pausas y la hora de fin quedan para el candidato.
+
+## 32. Listar pendientes
+
+**Prompt**
+> que queda pendiente ?
+
+**Resultado:** se revisó el estado en vivo. El repo sigue respondiendo 404 sin autenticar (no es público), el gateway sigue en `00002-6zc` con `/health` → 404, y `video/` sigue vacío, igual que los exports de Postman/SoapUI en `oas/`. Los cambios de `ia/` siguen sin commit.
