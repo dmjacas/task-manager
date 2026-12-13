@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Task Manager API",
-    "description": "Colección construida desde `oas/openapi.yaml` (OpenAPI 3.1). Las carpetas se ejecutan en orden: la de tareas crea una tarea, la recorre (get, patch, list, complete idempotente) y la borra.\n\n- `Public`: no requiere token, se puede correr contra producción sin sesión.\n- `Tasks lifecycle` y `Validation`: requieren `token` (Firebase ID token en prod, `local-dev-token` en local con `AUTH_MODE=dev`).",
+    "description": "Colección construida desde `oas/openapi.yaml` (OpenAPI 3.1). Las carpetas se ejecutan en orden: la de tareas crea dos tareas, recorre la segunda (get, patch, página 1 y página 2 por cursor, complete idempotente) y borra ambas.\n\n- `Public`: no requiere token, se puede correr contra producción sin sesión.\n- `Tasks lifecycle` y `Validation`: requieren `token` (Firebase ID token en prod, `local-dev-token` en local con `AUTH_MODE=dev`).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -17,6 +17,14 @@
   "variable": [
     {
       "key": "taskId",
+      "value": ""
+    },
+    {
+      "key": "prevTaskId",
+      "value": ""
+    },
+    {
+      "key": "cursor",
       "value": ""
     },
     {
@@ -235,6 +243,46 @@
           ]
         },
         {
+          "name": "POST /tasks (previa, para paginar)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman previa {{$timestamp}}\"\n}"
+            },
+            "description": "OAS operationId: `createTask`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"prevTaskId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "POST /tasks",
           "request": {
             "method": "POST",
@@ -408,8 +456,8 @@
                   "pm.test(\"TaskList: items, nextCursor, hasMore\", () => pm.expect(b).to.have.all.keys(\"items\", \"nextCursor\", \"hasMore\"));",
                   "pm.test(\"respeta limit\", () => pm.expect(b.items.length).to.eql(1));",
                   "pm.test(\"la recién creada va primero\", () => pm.expect(b.items[0].id).to.eql(pm.collectionVariables.get(\"taskId\")));",
-                  "pm.test(\"cursor coherente con hasMore\", () => pm.expect(b.hasMore).to.eql(b.nextCursor !== null));",
-                  "if (b.nextCursor) pm.collectionVariables.set(\"cursor\", b.nextCursor);"
+                  "pm.test(\"hay página siguiente (hasMore + nextCursor)\", () => { pm.expect(b.hasMore).to.eql(true); pm.expect(b.nextCursor).to.be.a(\"string\"); });",
+                  "pm.collectionVariables.set(\"cursor\", b.nextCursor);"
                 ]
               }
             }
@@ -449,12 +497,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (!pm.collectionVariables.get(\"cursor\")) { pm.test(\"una sola tarea: sin página siguiente (skip)\", () => {}); return; }",
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"no repite la tarea de la página anterior\", () => {",
                   "const ids = pm.response.json().items.map((i) => i.id);",
-                  "pm.expect(ids).to.not.include(pm.collectionVariables.get(\"taskId\"));",
-                  "});"
+                  "pm.test(\"no repite la tarea de la página anterior\", () => pm.expect(ids).to.not.include(pm.collectionVariables.get(\"taskId\")));",
+                  "pm.test(\"trae la tarea previa (orden createdAt DESC)\", () => pm.expect(ids[0]).to.eql(pm.collectionVariables.get(\"prevTaskId\")));"
                 ]
               }
             }
@@ -599,6 +645,37 @@
                   "pm.expect(b).to.include.keys(\"type\", \"title\", \"status\");",
                   "pm.expect(b.status).to.eql(404);",
                   "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /tasks/{id} (previa)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks/{{prevTaskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{prevTaskId}}"
+              ]
+            },
+            "description": "OAS operationId: `deleteTask`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }

@@ -11,7 +11,7 @@
 Ambas suites cubren las 9 operaciones del OAS con el mismo flujo, en tres grupos:
 
 - **Public** (sin token): `GET /health` → 200, `/api/v1/tasks` sin token o con token inválido → 401 problem+json. Postman además verifica que `local-dev-token` se rechaza en prod.
-- **Tasks lifecycle**: `/me`, crear (201 + `Location`), get, patch, listar con `limit=1` y cursor, completar dos veces (idempotente, mismo `completedAt`), borrar (204) y 404 posterior. La tarea se crea y se borra, así que no deja datos.
+- **Tasks lifecycle**: `/me`, crear (201 + `Location`), get, patch, listar con `limit=1` y cursor, completar dos veces (idempotente, mismo `completedAt`), borrar (204) y 404 posterior. Postman crea además una tarea previa para que la página 2 por cursor tenga contenido. Todo lo que se crea se borra, así que no deja datos.
 - **Validation**: 422 problem+json por título vacío, título de más de 120 caracteres, campo desconocido, `limit=51` e id que no es ULID.
 
 ## Ejecutar
@@ -34,3 +34,12 @@ SoapUI: *File → Import Project*, o por línea de comandos:
 ```bash
 testrunner.sh -s"Task Manager" -PbaseUrl=https://task-manager-gateway-nccnu3pt6a-rj.a.run.app -Ptoken=<ID token> -j -f reports oas/soapui/task-manager-soapui-project.xml
 ```
+
+## Última ejecución
+
+| Suite | Entorno | Resultado | Reporte |
+|---|---|---|---|
+| Postman (newman 6) | local, repo en memoria | 21/21 requests, 48/48 aserciones | `postman/reports/local.xml` |
+| Postman (newman 6) | prod, `--folder Public` | 4/4 requests, 8/8 aserciones | `postman/reports/prod-public.xml` |
+| Postman completa | prod con token | pendiente (requiere un Firebase ID token) | — |
+| SoapUI 5.7.2 | local | pendiente | `soapui/reports/` |

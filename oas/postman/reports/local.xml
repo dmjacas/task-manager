@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Task Manager API" tests="21" time="0.070">
+  <testsuite name="Public / GET /health" id="08dc5b3a-e132-4671-97ea-5e3a665e34e5" timestamp="2026-12-13T21:04:37.956Z" tests="2" failures="0" errors="0" time="0.021">
+    <testcase name="status 200" time="0.021" classname="PublicGetHealth"/>
+    <testcase name="body {status: ok}" time="0.021" classname="PublicGetHealth"/>
+  </testsuite>
+  <testsuite name="Public / GET /tasks sin token -> 401" id="d06186d8-5011-45c3-9e7b-cf2922cfc612" timestamp="2026-12-13T21:04:37.956Z" tests="2" failures="0" errors="0" time="0.002">
+    <testcase name="status 401" time="0.002" classname="PublicGetTasksSinToken401"/>
+    <testcase name="problem+json (RFC 9457)" time="0.002" classname="PublicGetTasksSinToken401"/>
+  </testsuite>
+  <testsuite name="Public / GET /tasks token inválido -> 401" id="6af1fe87-76e1-4503-b843-0bb46d06fd69" timestamp="2026-12-13T21:04:37.956Z" tests="2" failures="0" errors="0" time="0.002">
+    <testcase name="status 401" time="0.002" classname="PublicGetTasksTokenInvalido401"/>
+    <testcase name="problem+json (RFC 9457)" time="0.002" classname="PublicGetTasksTokenInvalido401"/>
+  </testsuite>
+  <testsuite name="Public / GET /tasks local-dev-token -> 401 en prod" id="e5130a0d-0e09-4e11-a74d-e94ab1f0baa8" timestamp="2026-12-13T21:04:37.956Z" tests="1" failures="0" errors="0" time="0.002">
+    <testcase name="solo aplica en prod (skip)" time="0.002" classname="PublicGetTasksLocalDevToken401EnProd"/>
+  </testsuite>
+  <testsuite name="Tasks lifecycle / GET /me" id="a0aaa097-74a2-44ec-ae9d-a56059e41634" timestamp="2026-12-13T21:04:37.956Z" tests="2" failures="0" errors="0" time="0.001">
+    <testcase name="status 200" time="0.001" classname="TasksLifecycleGetMe"/>
+    <testcase name="perfil con nombre y correo" time="0.001" classname="TasksLifecycleGetMe"/>
+  </testsuite>
+  <testsuite name="Tasks lifecycle / POST /tasks (previa, para paginar)" id="bf2f9b5b-280e-4941-ad9c-b7f58783954f" timestamp="2026-12-13T21:04:37.956Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="status 201" time="0.003" classname="TasksLifecyclePostTasksPreviaParaPaginar"/>
+  </testsuite>
+  <testsuite name="Tasks lifecycle / POST /tasks" id="cfda793d-6eea-4f8a-bdfd-ac0ce7663f77" timestamp="2026-12-13T21:04:37.956Z" tests="4" failures="0" errors="0" time="0.003">
+    <testcase name="status 201" time="0.003" classname="TasksLifecyclePostTasks"/>
+    <testcase name="Task cumple el schema del OAS" time="0.003" classname="TasksLifecyclePostTasks"/>
+    <testcase name="pending, sin completedAt" time="0.003" classname="TasksLifecyclePostTasks"/>
+    <testcase name="Location apunta a la tarea" time="0.003" classname="TasksLifecyclePostTasks"/>
+  </testsuite>
+  <testsuite name="Tasks lifecycle / GET /tasks/{id}" id="d8e847df-791a-4547-b0eb-d24b08af6d73" timestamp="2026-12-13T21:04:37.956Z" tests="3" failures="0" errors="0" time="0.002">
+    <testcase name="status 200" time="0.002" classname="TasksLifecycleGetTasksId"/>
+    <testcase name="Task cumple el schema del OAS" time="0.002" classname="TasksLifecycleGetTasksId"/>
+    <testcase name="es la tarea creada" time="0.002" classname="TasksLifecycleGetTasksId"/>
+  </testsuite>
+  <testsuite name="Tasks lifecycle / PATCH /tasks/{id}" id="71fce047-931c-4b5c-aba3-62bcf909c7d3" timestamp="2026-12-13T21:04:37.956Z" tests="3" failures="0" errors="0" time="0.003">
+    <testcase name="status 200" time="0.003" classname="TasksLifecyclePatchTasksId"/>
+    <testcase name="Task cumple el schema del OAS" time="0.003" classname="TasksLifecyclePatchTasksId"/>
+    <testcase name="título actualizado" time="0.003" classname="TasksLifecyclePatchTasksId"/>
+  </testsuite>
+  <testsuite name="Tasks lifecycle / GET /tasks?limit=1 (más reciente primero)" id="64c179bc-1db2-435f-9870-4fc0a4815797" timestamp="2026-12-13T21:04:37.956Z" tests="5" failures="0" errors="0" time="0.003">
+    <testcase name="status 200" time="0.003" classname="TasksLifecycleGetTasksLimit1MasRecientePrimero"/>
+    <testcase name="TaskList: items, nextCursor, hasMore" time="0.003" classname="TasksLifecycleGetTasksLimit1MasRecientePrimero"/>
+    <testcase name="respeta limit" time="0.003" classname="TasksLifecycleGetTasksLimit1MasRecientePrimero"/>
+    <testcase name="la recién creada va primero" time="0.003" classname="TasksLifecycleGetTasksLimit1MasRecientePrimero"/>
+    <testcase name="hay página siguiente (hasMore + nextCursor)" time="0.003" classname="TasksLifecycleGetTasksLimit1MasRecientePrimero"/>
+  </testsuite>
+  <testsuite name="Tasks lifecycle / GET /tasks?cursor (página siguiente)" id="9d654f96-93da-4563-bbce-1df23295f84d" timestamp="2026-12-13T21:04:37.956Z" tests="3" failures="0" errors="0" time="0.002">
+    <testcase name="status 200" time="0.002" classname="TasksLifecycleGetTasksCursorPaginaSiguiente"/>
+    <testcase name="no repite la tarea de la página anterior" time="0.002" classname="TasksLifecycleGetTasksCursorPaginaSiguiente"/>
+    <testcase name="trae la tarea previa (orden createdAt DESC)" time="0.002" classname="TasksLifecycleGetTasksCursorPaginaSiguiente"/>
+  </testsuite>
+  <testsuite name="Tasks lifecycle / POST /tasks/{id}/complete" id="2ab55b50-b09b-45c6-bedf-0af01ca68420" timestamp="2026-12-13T21:04:37.956Z" tests="3" failures="0" errors="0" time="0.002">
+    <testcase name="status 200" time="0.002" classname="TasksLifecyclePostTasksIdComplete"/>
+    <testcase name="Task cumple el schema del OAS" time="0.002" classname="TasksLifecyclePostTasksIdComplete"/>
+    <testcase name="completed con completedAt" time="0.002" classname="TasksLifecyclePostTasksIdComplete"/>
+  </testsuite>
+  <testsuite name="Tasks lifecycle / POST /tasks/{id}/complete (idempotente)" id="d27b93fc-6780-4b1c-8fe9-f0dc4f532352" timestamp="2026-12-13T21:04:37.956Z" tests="2" failures="0" errors="0" time="0.002">
+    <testcase name="status 200" time="0.002" classname="TasksLifecyclePostTasksIdCompleteIdempotente"/>
+    <testcase name="conserva el completedAt original" time="0.002" classname="TasksLifecyclePostTasksIdCompleteIdempotente"/>
+  </testsuite>
+  <testsuite name="Tasks lifecycle / DELETE /tasks/{id}" id="955d1f5e-818e-4a66-8f33-c66035ed6d92" timestamp="2026-12-13T21:04:37.956Z" tests="2" failures="0" errors="0" time="0.002">
+    <testcase name="status 204" time="0.002" classname="TasksLifecycleDeleteTasksId"/>
+    <testcase name="sin cuerpo" time="0.002" classname="TasksLifecycleDeleteTasksId"/>
+  </testsuite>
+  <testsuite name="Tasks lifecycle / GET /tasks/{id} tras borrar -> 404" id="d9667685-6c93-4dcb-ad77-d33dc9496642" timestamp="2026-12-13T21:04:37.956Z" tests="2" failures="0" errors="0" time="0.002">
+    <testcase name="status 404" time="0.002" classname="TasksLifecycleGetTasksIdTrasBorrar404"/>
+    <testcase name="problem+json (RFC 9457)" time="0.002" classname="TasksLifecycleGetTasksIdTrasBorrar404"/>
+  </testsuite>
+  <testsuite name="Tasks lifecycle / DELETE /tasks/{id} (previa)" id="df22c95e-33c5-4d6e-be80-f486ad1d1fe4" timestamp="2026-12-13T21:04:37.956Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="status 204" time="0.003" classname="TasksLifecycleDeleteTasksIdPrevia"/>
+  </testsuite>
+  <testsuite name="Validation / POST /tasks título vacío -> 422" id="00865ec5-c25a-479d-870b-fd47dd2e1096" timestamp="2026-12-13T21:04:37.956Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="status 422" time="0.004" classname="ValidationPostTasksTituloVacio422"/>
+    <testcase name="problem+json (RFC 9457)" time="0.004" classname="ValidationPostTasksTituloVacio422"/>
+  </testsuite>
+  <testsuite name="Validation / POST /tasks título > 120 -> 422" id="56b107b2-fd8c-4ee3-bbf0-fbc135d0cf51" timestamp="2026-12-13T21:04:37.956Z" tests="2" failures="0" errors="0" time="0.002">
+    <testcase name="status 422" time="0.002" classname="ValidationPostTasksTitulo120422"/>
+    <testcase name="problem+json (RFC 9457)" time="0.002" classname="ValidationPostTasksTitulo120422"/>
+  </testsuite>
+  <testsuite name="Validation / POST /tasks campo desconocido -> 422" id="c7f973c6-3acb-495e-b3aa-ab3e4455b367" timestamp="2026-12-13T21:04:37.956Z" tests="2" failures="0" errors="0" time="0.002">
+    <testcase name="status 422" time="0.002" classname="ValidationPostTasksCampoDesconocido422"/>
+    <testcase name="problem+json (RFC 9457)" time="0.002" classname="ValidationPostTasksCampoDesconocido422"/>
+  </testsuite>
+  <testsuite name="Validation / GET /tasks?limit=51 -> 422" id="a6127394-db2a-41cf-9715-7a9e3ef4a2f4" timestamp="2026-12-13T21:04:37.956Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="status 422" time="0.003" classname="ValidationGetTasksLimit51422"/>
+    <testcase name="problem+json (RFC 9457)" time="0.003" classname="ValidationGetTasksLimit51422"/>
+  </testsuite>
+  <testsuite name="Validation / GET /tasks/{id} id inválido -> 422" id="50f7f2fd-c883-4156-9d3f-4918f25b272a" timestamp="2026-12-13T21:04:37.956Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="status 422" time="0.004" classname="ValidationGetTasksIdIdInvalido422"/>
+    <testcase name="problem+json (RFC 9457)" time="0.004" classname="ValidationGetTasksIdIdInvalido422"/>
+  </testsuite>
+</testsuites>

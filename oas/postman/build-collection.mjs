@@ -52,13 +52,13 @@ const collection = {
     name: "Task Manager API",
     description:
       "Colección construida desde `oas/openapi.yaml` (OpenAPI 3.1). Las carpetas se ejecutan en orden: " +
-      "la de tareas crea una tarea, la recorre (get, patch, list, complete idempotente) y la borra.\n\n" +
+      "la de tareas crea dos tareas, recorre la segunda (get, patch, página 1 y página 2 por cursor, complete idempotente) y borra ambas.\n\n" +
       "- `Public`: no requiere token, se puede correr contra producción sin sesión.\n" +
       "- `Tasks lifecycle` y `Validation`: requieren `token` (Firebase ID token en prod, `local-dev-token` en local con `AUTH_MODE=dev`).",
     schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
   },
   auth: bearer,
-  variable: [{ key: "taskId", value: "" }, { key: "completedAt", value: "" }],
+  variable: [{ key: "taskId", value: "" }, { key: "prevTaskId", value: "" }, { key: "cursor", value: "" }, { key: "completedAt", value: "" }],
   item: [
     {
       name: "Public",
@@ -99,6 +99,13 @@ const collection = {
               pm.expect(b.email).to.include("@");
             });`,
         }),
+        req("POST /tasks (previa, para paginar)", "POST", "/api/v1/tasks", {
+          operationId: "createTask",
+          body: { title: "Postman previa {{$timestamp}}" },
+          tests: `
+            pm.test("status 201", () => pm.response.to.have.status(201));
+            pm.collectionVariables.set("prevTaskId", pm.response.json().id);`,
+        }),
         req("POST /tasks", "POST", "/api/v1/tasks", {
           operationId: "createTask",
           body: { title: "Postman {{$timestamp}}", description: "Creada por la colección Postman" },
@@ -133,19 +140,17 @@ const collection = {
             pm.test("TaskList: items, nextCursor, hasMore", () => pm.expect(b).to.have.all.keys("items", "nextCursor", "hasMore"));
             pm.test("respeta limit", () => pm.expect(b.items.length).to.eql(1));
             pm.test("la recién creada va primero", () => pm.expect(b.items[0].id).to.eql(pm.collectionVariables.get("taskId")));
-            pm.test("cursor coherente con hasMore", () => pm.expect(b.hasMore).to.eql(b.nextCursor !== null));
-            if (b.nextCursor) pm.collectionVariables.set("cursor", b.nextCursor);`,
+            pm.test("hay página siguiente (hasMore + nextCursor)", () => { pm.expect(b.hasMore).to.eql(true); pm.expect(b.nextCursor).to.be.a("string"); });
+            pm.collectionVariables.set("cursor", b.nextCursor);`,
         }),
         req("GET /tasks?cursor (página siguiente)", "GET", "/api/v1/tasks", {
           operationId: "listTasks",
           query: [{ key: "limit", value: "1" }, { key: "cursor", value: "{{cursor}}" }],
           tests: `
-            if (!pm.collectionVariables.get("cursor")) { pm.test("una sola tarea: sin página siguiente (skip)", () => {}); return; }
             pm.test("status 200", () => pm.response.to.have.status(200));
-            pm.test("no repite la tarea de la página anterior", () => {
-              const ids = pm.response.json().items.map((i) => i.id);
-              pm.expect(ids).to.not.include(pm.collectionVariables.get("taskId"));
-            });`,
+            const ids = pm.response.json().items.map((i) => i.id);
+            pm.test("no repite la tarea de la página anterior", () => pm.expect(ids).to.not.include(pm.collectionVariables.get("taskId")));
+            pm.test("trae la tarea previa (orden createdAt DESC)", () => pm.expect(ids[0]).to.eql(pm.collectionVariables.get("prevTaskId")));`,
         }),
         req("POST /tasks/{id}/complete", "POST", "/api/v1/tasks/{{taskId}}/complete", {
           operationId: "completeTask",
@@ -168,6 +173,10 @@ const collection = {
             pm.test("sin cuerpo", () => pm.expect(pm.response.text()).to.eql(""));`,
         }),
         req("GET /tasks/{id} tras borrar -> 404", "GET", "/api/v1/tasks/{{taskId}}", { operationId: "getTask", tests: problem(404) }),
+        req("DELETE /tasks/{id} (previa)", "DELETE", "/api/v1/tasks/{{prevTaskId}}", {
+          operationId: "deleteTask",
+          tests: `pm.test("status 204", () => pm.response.to.have.status(204));`,
+        }),
       ],
     },
     {

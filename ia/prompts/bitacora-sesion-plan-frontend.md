@@ -480,3 +480,25 @@ También se marcaron en el checklist §9 los ítems ya cumplidos.
 - **SoapUI:** `oas/soapui/task-manager-soapui-project.xml` (5.x), con el servicio REST por recurso y operationId y una test suite equivalente con aserciones Groovy.
 - **Generadores:** `build-collection.mjs` y `build-project.mjs` en cada carpeta; documentado en `oas/README.md`.
 - **Verificación:** JSON y XML bien formados; con curl contra el gateway local se confirmaron los códigos esperados de `/health` y de los 4 casos de 422. La corrida con newman quedó bloqueada por permisos, y SoapUI no está instalado, así que ninguna de las dos suites se ha ejecutado entera.
+
+## 34. Actualizar el plan y listar pendientes
+
+**Prompt**
+> actualiza plan y lista pendientes
+
+**Resultado:** se actualizó "Estado actual" en `ia/task-manager.md` con la foto de las 16:01.
+- **Hallazgos nuevos:** otra sesión redesplegó el gateway a las 15:58 (`00003-x66`) y `/health` ya responde 200; también hizo commit de `/ia` (`5edf9b6`), pero ese commit no está en `origin/master` porque el push falla por credenciales.
+- **Cambios de estado:** el paso 3 pasó a ✅ y se agregó la fila de verificación de Postman/SoapUI (🟡).
+- **Sigue igual:** el repo no es público y `video/` está vacío.
+
+## 35. Ejecutar las colecciones
+
+**Prompt**
+> completa paso 3
+
+**Resultado:** se tomó como el paso 3 de la lista de la entrada #34 (Postman y SoapUI).
+- **Mejora:** la colección Postman crea una tarea previa, así que la página 2 por cursor se prueba de verdad en lugar de saltarse con el repo vacío. Esa tarea se borra al final.
+- **newman local:** 21/21 requests y 48/48 aserciones (`oas/postman/reports/local.xml`).
+- **newman prod, carpeta `Public`:** 4/4 requests y 8/8 aserciones: `/health` → 200 y tres casos de 401 problem+json (`reports/prod-public.xml`).
+- **SoapUI:** se descargó SoapUI 5.7.2 al scratchpad (Java 21 disponible); la corrida con `testrunner` quedó bloqueada por permisos.
+- **Pendiente:** la colección completa en prod, que requiere un Firebase ID token.

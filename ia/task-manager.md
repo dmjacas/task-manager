@@ -6,15 +6,15 @@
 
 ---
 
-## Estado actual (13-dic-26, 15:53)
+## Estado actual (13-dic-26, 16:01)
 
 ### Resumen
-El código está completo y desplegado. Go y el gateway corren en Cloud Run con validación de identidad interna, el front está en Firebase Hosting, y Firestore tiene las reglas y el índice READY. El login con Google está habilitado (1 usuario registrado). El último commit (`9e61343`) está en `origin/master`.
+El código está completo y desplegado. Go y el gateway corren en Cloud Run con validación de identidad interna, el front está en Firebase Hosting, y Firestore tiene las reglas y el índice READY. El login con Google está habilitado (1 usuario registrado). El gateway ya publica `/health` (revisión `00003-x66`, 15:58). En `origin/master` está `4a65ede`; el commit local `5edf9b6` (contenido de `/ia`) **no se ha subido**: el push falla por credenciales de GitHub en esta máquina.
 
 Lo que más puntos arriesga ahora es la **entrega**:
 - el repo de GitHub **no es público** (la API responde 404 sin autenticar);
-- faltan el video, `ia/log.md` y los exports de Postman/SoapUI;
-- falta la prueba real de la UI en producción.
+- falta el video;
+- falta la prueba real de la UI en producción y la corrida de las colecciones Postman/SoapUI.
 
 ### Verificación ejecutada
 
@@ -27,7 +27,8 @@ Lo que más puntos arriesga ahora es la **entrega**:
 | Front | `npx vitest run` / `tsc --noEmit` / `next build` | ✅ 30/30; export estático de `/`, `/login` y `/tasks` |
 | E2E local (API) | `ia/tools/e2e-local.sh` | ✅ 20/20 |
 | OAS | `spectral lint oas/openapi.yaml` | ✅ 0 errores, 0 warnings |
-| Producción | `curl` / `gcloud run services describe` | ✅ `/api/v1/tasks` sin token, con `local-dev-token` o con un token falso → 401 problem+json. ✅ Go directo → 403. ✅ CORS solo para `web.app`. ✅ Hosting → 200. ⚠️ `/health` → 404 del gateway: la revisión `00002-6zc` se construyó antes del cambio |
+| Postman / SoapUI | JSON/XML bien formados + `curl` de casos borde en local | ✅ newman local 21/21 requests, 48/48 aserciones (`oas/postman/reports/local.xml`). ✅ newman prod `--folder Public` 4/4, 8/8 (`reports/prod-public.xml`). 🟡 SoapUI 5.7.2 descargado; falta la corrida con `testrunner` y la carpeta completa en prod con token |
+| Producción | `curl` / `gcloud run services describe` | ✅ `/api/v1/tasks` sin token, con `local-dev-token` o con un token falso → 401 problem+json. ✅ Go directo → 403. ✅ CORS solo para `web.app`. ✅ Hosting → 200. ✅ `/health` → 200 (revisión `00003-x66`) |
 
 ### Estado por requisito
 
@@ -44,17 +45,17 @@ Lo que más puntos arriesga ahora es la **entrega**:
 | N2 | SDD front (5) | 🟢 | `ia/sdd/` v2 + `ia/prompts/sdd-frontend.md`. Falta T14 (UI contra producción) |
 | N3 | Tailwind + font-awesome (3) | 🟢 | Tailwind 3 + FA 7 |
 | N4 | OAS VibeCoding (5) | 🟢 | `oas/openapi.yaml` sin warnings + `ia/prompts/oas-vibecoding.md` |
-| N5 | Back en Cloud Run (4) | 🟢 | `task-manager-go-00003-7tn` (`INTERNAL_AUTH_*`), `task-manager-gateway-00002-6zc` (`TRUST_PROXY=1`) |
+| N5 | Back en Cloud Run (4) | 🟢 | `task-manager-go-00003-7tn` (`INTERNAL_AUTH_*`), `task-manager-gateway-00003-x66` (`TRUST_PROXY=1`, `/health`) |
 | N6 | Front en Firebase Hosting (4) | 🟢 | Sitio `dotted-wind-332118` |
 | N7 | Firestore + scripts (4) | 🟢 | `setup.sh --emulator` y `--prod`; índice READY |
 | N8 | GraphQL + tests (2) | 🟡 | Tests en las 3 capas + E2E; GraphQL no implementado |
 | N9 | 2 patrones por capa (4) | 🟢 | `// PATTERN:` + `sources/docs/patterns.md` |
-| E1 | SoapUI / Postman (2) | 🟡 | `oas/postman/` (colección + entornos local/prod) y `oas/soapui/` (proyecto 5.x), 9 operaciones; ver `oas/README.md`. Falta la corrida con newman y contra prod con token |
+| E1 | SoapUI / Postman (2) | 🟡 | `oas/postman/` (colección + entornos local/prod) y `oas/soapui/` (proyecto 5.x), 9 operaciones; ver `oas/README.md`. newman: local 21/21 y prod `Public` 4/4 (reportes JUnit en `oas/postman/reports/`). Falta SoapUI y la corrida completa en prod con token |
 | E2 | Video (estructura `/video`) | 🔴 | `video/` vacío |
 | E3 | `/ia` completo (5, parte de E8) | 🟢 | `ia/skills/README.md` (5 skills del front + capacidades de Claude), `ia/mcp/README.md` (sin MCP, verificado en los transcripts), `ia/tools/README.md` y `ia/log.md`. Faltan las pausas y la hora de fin en `log.md`, y confirmar el uso de MCP de la otra sesión |
 | E4 | `readme.md` (2) | 🟢 | Arquitectura, setup, tests, seguridad y URLs; ya documenta `/health` |
 | E8 | Estructura de entrega (5) | 🟡 | Raíz ordenada: `sources/deploy/`, `ia/task-manager.md`, PDF fuera de git, Firebase justificado en la raíz. Faltan los contenidos de E2 y E3 |
-| — | Git / repo público | 🔴 | `9e61343` en `origin/master`, pero el repo `dmjacas/task-manager` **no es público**. Sin commit: plan, bitácora y `readme.md` |
+| — | Git / repo público | 🔴 | `origin/master` = `4a65ede`; `5edf9b6` local sin push (falla la autenticación). Sin commit: plan, bitácora, `oas/README.md`, `oas/postman/`, `oas/soapui/`. El repo `dmjacas/task-manager` **no es público** |
 
 ### Desviaciones respecto al plan (aceptadas)
 - **Tailwind 3**, no 4, con `tailwind.config.ts`.
@@ -75,16 +76,18 @@ Lo que más puntos arriesga ahora es la **entrega**:
 - ✅ Paso 3: estructura de la raíz.
 - ✅ Paso 4: SDD v2, prompts SDD/OAS y descripciones del OAS.
 - 🟡 Paso 5: `setup.sh --prod`, smoke test sin usuario y diagnóstico de `/healthz`. Falta lo que requiere un usuario real.
+- ✅ `/ia` completo (`5edf9b6`, 15:58) y gateway redesplegado con `/health` (15:58).
+- 🟡 Colecciones Postman y SoapUI en `oas/` (~16:00). Postman ejecutado: local 21/21, prod `Public` 4/4 (16:05).
 
 ### Próximos pasos, en orden de puntos en juego
-1. **Hacer público el repo** en GitHub (Settings → General → Change visibility). Hacer commit y push del plan, la bitácora y `readme.md`.
+1. **Hacer público el repo** en GitHub (Settings → General → Change visibility). Commit de plan, bitácora y `oas/` y **push** (requiere credenciales de GitHub: `5edf9b6` ya está pendiente).
 2. ~~**Completar `/ia` (peso 5)**~~ ✅ (~15:56): READMEs de `skills/`, `mcp/` y `tools/` y `ia/log.md`. Quedan dos pendientes: completar las pausas y la hora de fin en `log.md`, y confirmar si la otra sesión usó MCP.
-3. **Redesplegar solo el gateway** para publicar `/health` y comprobar `curl …/health` → 200.
+3. ~~**Redesplegar solo el gateway**~~ ✅ (15:58): `00003-x66`, `/health` → 200.
 4. **Prueba con un usuario real:**
    - login en Hosting;
    - `GATEWAY=<url> TOKEN=<ID token> ia/tools/e2e-local.sh`, que crea 25 tareas: 3 páginas;
    - recorrer la UI (crear, completar, eliminar, scroll) y cerrar T14 y la story 3.2.
-5. ~~**Postman y SoapUI**~~ 🟡: colecciones en `oas/postman/` y `oas/soapui/`. Falta ejecutarlas (newman local; prod con token real) y abrir el proyecto en SoapUI.
+5. **Postman y SoapUI** 🟡 (16:05): newman local 21/21 y prod `Public` 4/4. Falta correr SoapUI (`testrunner`) y la colección completa en prod con un token real (va junto con el paso 4), y mostrar ambos en el video.
 6. **Video:** grabación del proceso + `video/README.md` con un índice por minuto (BMad, SDD, OAS).
 7. GraphQL, solo si sobra tiempo (peso 2).
 8. Zip de la entrega y correo de finalización.

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Task Manager API" tests="4" time="1.049">
+  <testsuite name="Public / GET /health" id="a974ab8f-9e63-4b27-ab83-388f8514af00" timestamp="2026-12-13T21:04:44.794Z" tests="2" failures="0" errors="0" time="0.394">
+    <testcase name="status 200" time="0.394" classname="PublicGetHealth"/>
+    <testcase name="body {status: ok}" time="0.394" classname="PublicGetHealth"/>
+  </testsuite>
+  <testsuite name="Public / GET /tasks sin token -> 401" id="cead3464-51ee-43ec-8788-75c907ebe2fb" timestamp="2026-12-13T21:04:44.794Z" tests="2" failures="0" errors="0" time="0.199">
+    <testcase name="status 401" time="0.199" classname="PublicGetTasksSinToken401"/>
+    <testcase name="problem+json (RFC 9457)" time="0.199" classname="PublicGetTasksSinToken401"/>
+  </testsuite>
+  <testsuite name="Public / GET /tasks token inválido -> 401" id="fee98187-a58d-4fb9-83b5-6b3fe9cf8e81" timestamp="2026-12-13T21:04:44.794Z" tests="2" failures="0" errors="0" time="0.199">
+    <testcase name="status 401" time="0.199" classname="PublicGetTasksTokenInvalido401"/>
+    <testcase name="problem+json (RFC 9457)" time="0.199" classname="PublicGetTasksTokenInvalido401"/>
+  </testsuite>
+  <testsuite name="Public / GET /tasks local-dev-token -> 401 en prod" id="0fb57b95-1fc1-4166-a9ec-1eb4e1b1372d" timestamp="2026-12-13T21:04:44.794Z" tests="2" failures="0" errors="0" time="0.257">
+    <testcase name="status 401" time="0.257" classname="PublicGetTasksLocalDevToken401EnProd"/>
+    <testcase name="problem+json (RFC 9457)" time="0.257" classname="PublicGetTasksLocalDevToken401EnProd"/>
+  </testsuite>
+</testsuites>
