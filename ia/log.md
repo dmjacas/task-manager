@@ -8,8 +8,8 @@ Horas de Ecuador (UTC-5), 13-dic-2026. Las marcas salen de los transcripts de Cl
 |---|---|---|
 | Inicio | **14:20** (primer prompt registrado) | Bitácora #1; primer transcript de Claude Code a las 14:21:57 |
 | Grabación | 14:22:46 → ~16:24:54 | `video/Screencast From 2026-12-13 14-22-46.mp4`; índice en [`video/README.md`](../video/README.md) |
-| Pausas | _pendiente: completar por el candidato_ | — |
-| Fin | _pendiente_ | Hora del correo de entrega |
+| Pausas | **Ninguna** | Confirmado por el candidato; grabación continua de 14:22:46 a ~16:24:54 |
+| Fin | **16:34** | Registrado por el candidato al cerrar la bitácora. Duración total: 14:20 → 16:34, sin pausas |
 
 ## Línea de tiempo
 

@@ -40,7 +40,7 @@ Los prompts se copian textualmente. Las horas son de Ecuador (UTC-5) y salen de 
 | 29 | ~15:49 | Producción (story 3.2) |
 | 30 | 15:53 | Seguimiento del plan |
 | 31 | ~15:56 | Evidencia IA (`/ia`) |
-| 31 | — | Evidencia IA (`ia/prompts`) |
+| 30b | — | Actualización de la bitácora |
 | 32 | ~15:57 | Seguimiento del plan |
 | 33 | ~16:00 | Postman y SoapUI (E1) |
 | 34 | 16:01 | Seguimiento del plan |
@@ -56,6 +56,13 @@ Los prompts se copian textualmente. Las horas son de Ecuador (UTC-5) y salen de 
 | 44 | 16:24 | Actualizar la bitácora |
 | 45 | ~16:26 | Índice del video (E2) |
 | 46 | 16:28 | Documentar E1 (corrida opcional) |
+| 47 | ~16:33 | Enlace del video (E2) |
+| 48 | 16:34 | Pausas y hora de fin (E3) |
+| 49 | 16:34 | Análisis de pendientes |
+| 50 | ~16:36 | Ajustes cosméticos |
+| 51 | 16:40 | Confirmar el uso de MCP |
+| 52 | 16:39 | Listar pendientes |
+| 53 | 16:43 | Actualizar el README raíz |
 
 ---
 
@@ -460,12 +467,12 @@ También se marcaron en el checklist §9 los ítems ya cumplidos.
 - **Cambios de estado:** N1 y N7 pasaron a 🟢 y se agregaron E2 (video) y E3 (`/ia`) como 🔴.
 - **Corrección:** las horas de las entradas 27–29 de esta bitácora estaban estimadas por encima de la real; se corrigieron con las marcas de las corridas de tests (15:44 y 15:48).
 
-## 31. Actualizar la bitácora
+## 30b. Actualizar la bitácora
 
 **Prompt**
 > actualiza la vitacora
 
-**Resultado:** se agregó esta entrada al final de la bitácora. Se usó el siguiente número disponible y se dejó la hora sin especificar.
+**Resultado:** se agregó esta entrada al final de la bitácora y se dejó la hora sin especificar. Se renumeró como 30b porque la siguiente sesión también usó el 31.
 
 ## 31. Completar `/ia`
 
@@ -644,9 +651,74 @@ También se marcaron en el checklist §9 los ítems ya cumplidos.
 - **`ia/task-manager.md`:** E1 🟢 con la evidencia (newman local 22/22, prod `Public` 4/4; SoapUI local 79/79, prod `Public` 10/10). El paso 6 de pendientes se cerró y se aclaró que solo falta mostrar las suites en el video. Se actualizó la revisión del gateway a `00005-d64`.
 - **Sin token del usuario:** no se ejecutó la corrida completa; queda como opcional y reproducible en dos comandos.
 
-## 43. Enlace del video
+## 47. Enlace del video
 
 **Prompt**
 > enlace del video https://drive.google.com/file/d/1oC1oyJ_uBAEmQNobdE7TvYWkFn_936DA/view?usp=drive_link
 
 **Resultado:** el enlace de Google Drive quedó en `video/README.md`. En el plan, E2 pasó a 🟢 y el paso del video a ✅. Al comprobarlo sin sesión, Drive respondió 401: el archivo todavía no se comparte con "cualquier persona con el enlace".
+
+## 48. Pausas y hora de fin
+
+**Prompt**
+> paso 2
+
+**Resultado:** el agente preguntó y el candidato respondió que no hubo pausas y que el fin es "ahora" (16:34).
+- **`ia/log.md`:** Pausas = ninguna (grabación continua de 14:22:46 a ~16:24:54) y Fin = 16:34.
+- **Plan:** se actualizaron E3 y el paso 9.
+
+## 49. Análisis de pendientes
+
+**Prompt**
+> analiza pendientes
+
+**Resultado:** revisión a las 16:34.
+- **Tests:** Go `go vet` + `go test` en verde, gateway 41/41, front 31/31 y Spectral sin errores.
+- **Video:** el enlace de Drive ya abre sin sesión.
+- **Git:** un commit local sin push (`7c9be7e`, con `video/README.md`, SoapUI, story 3.2, T14 y documentación) y en staging `ia/log.md`, el plan y la bitácora.
+- **Pendiente para la entrega:** push, zip con la raíz exacta (sin el PDF, `firestore-debug.log`, `.firebase/` ni el `.mp4`) y correo.
+- **Cosmético:** las casillas del plan (§6 y §8) están desactualizadas, las 7 stories siguen en "Review", no existe `sources/docs/adr/` (estaba en el plan, no en el examen) y la bitácora tiene dos entradas #31.
+
+## 50. Ajustes cosméticos antes de la entrega
+
+**Prompt**
+> (lista pegada de la entrada #49: casillas del plan, stories en Review, `sources/docs/adr/` y la entrada #31 duplicada)
+
+**Resultado:**
+- **Casillas del plan:** se marcaron todas las de las fases y del checklist final que ya estaban hechas, con la evidencia. Quedan abiertas solo el push final, el zip, el correo y la "raíz exacta", que se cumple en el zip. Se anotaron dos desviaciones: no se usó `npx bmad-method install` y la prueba manual de la UI se hizo directamente en producción.
+- **Stories BMad:** las 7 pasaron de Review a Done. Cada una tiene una sección "Cierre" con la evidencia de cómo se resolvió lo que había quedado pendiente; los registros de Dev y QA originales no se tocaron.
+- **`sources/docs/adr/`:** se quitó del plan (checklist y árbol), porque el examen no lo pide.
+- **Bitácora:** la primera entrada #31 ("Actualizar la bitácora") pasó a ser 30b. Se mantuvo el #31 de `/ia` porque `ia/log.md` lo cita.
+
+## 51. Confirmar el uso de MCP
+
+**Prompt**
+> ia/mcp/README.md dice que no se usó ningún servidor MCP; esta sesión tampoco usó ninguno. Solo faltaría que confirmes lo de la otra sesión.
+
+**Resultado:** se verificaron las dos herramientas y ninguna sesión del proyecto invocó MCP.
+- **Claude Code:** 5 transcripts, 550 llamadas a herramientas, **0** con nombre `mcp__*`; `mcpServers` vacío en la configuración global y en la del proyecto.
+- **OpenCode:** 3 sesiones del proyecto en `opencode.db`; **0** llamadas MCP. `mui-mcp` (2 herramientas) y `ppm-doc` (4) estaban conectados desde el arranque, pero no se usaron.
+- **`ia/mcp/README.md`:** pendiente cerrado con la evidencia de ambas herramientas y sus conteos.
+- **`ia/mcp/opencode.mcp.json`:** configuración saneada (nombres y comandos públicos, sin tokens, correos ni URLs).
+- **Plan:** E3 y el paso 2 de pendientes quedaron sin el "confirmar MCP".
+- **Seguridad:** la configuración global de OpenCode contiene credenciales de JIRA en `environment`; no se copiaron al repositorio ni a la evidencia.
+
+## 52. Listar pendientes
+
+**Prompt**
+> lista pendientes
+
+**Resultado:** revisión a las 16:38.
+- **Hallazgo nuevo:** otra sesión agregó `ia/mcp/opencode.mcp.json` y actualizó `ia/mcp/README.md`. OpenCode tenía 2 servidores MCP disponibles (`mui-mcp` y `ppm-doc`) y no invocó ninguno. Se revisó el archivo: no tiene secretos, solo los nombres de las variables de entorno omitidas. En el plan, E3 quedó sin pendientes de MCP.
+- **Queda:** commit y push (1 commit local sin subir y cambios en staging), zip con la raíz exacta y correo de entrega.
+
+## 53. Actualizar el README raíz
+
+**Prompt**
+> actualiza el readme
+
+**Resultado:** se puso `readme.md` al día con el estado real de la entrega.
+- **Intro:** ahora dice API REST + endpoint GraphQL adicional.
+- **Estado del despliegue:** revisiones `task-manager-go-00005-t7g` y `task-manager-gateway-00005-d64`; se quitó el "falta la prueba real de login" porque ya se completó, y se añadió el enlace a `video/README.md`.
+- **Nueva subsección de colecciones:** Postman/SoapUI cubren las 10 operaciones REST; en local no requieren token, en prod corre `Public` sin sesión y la corrida completa queda opcional (requiere un Firebase ID token), con los comandos en `oas/README.md`.
+- **Despliegue:** se corrigieron las revisiones, que seguían en `00003`/`00002`.

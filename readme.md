@@ -1,6 +1,7 @@
 # Task Manager
 
-Gestor de tareas con inicio de sesión Google, paginación por cursor y API REST.
+Gestor de tareas con inicio de sesión Google, paginación por cursor y API REST
+(con un endpoint GraphQL adicional).
 El frontend está construido con Next.js/React, el gateway con Fastify/Node y el
 servicio de dominio con Go. Firestore es la base de datos; Firebase Hosting y
 Cloud Run alojan la aplicación.
@@ -15,10 +16,14 @@ Proyecto: `dotted-wind-332118` · Región: `southamerica-east1`
 | Gateway | <https://task-manager-gateway-nccnu3pt6a-rj.a.run.app> |
 | Servicio Go | Privado; accesible únicamente desde el gateway |
 
-El frontend, gateway y servicio Go están desplegados. Firestore Native, sus
-reglas e índices también están creados. El proveedor Google está habilitado en
-Firebase Authentication; falta completar una prueba real de inicio de sesión
-desde el navegador.
+El frontend, gateway y servicio Go están desplegados y verificados en producción
+(revisiones `task-manager-go-00005-t7g` y `task-manager-gateway-00005-d64`).
+Firestore Native, sus reglas e índices también están creados. El proveedor Google
+está habilitado en Firebase Authentication y la prueba real de inicio de sesión
+desde el navegador quedó completada.
+
+La grabación de la sesión y su índice por minuto están en
+[`video/README.md`](video/README.md).
 
 ## Funcionalidades
 
@@ -221,6 +226,14 @@ npx --yes @stoplight/spectral-cli lint \
 El emulador requiere Java 21+. La opción `--check` inicia el emulador, carga el
 seed y ejecuta la prueba E2E antes de finalizar.
 
+### Colecciones Postman y SoapUI
+
+[`oas/postman/`](oas/postman/) y [`oas/soapui/`](oas/soapui/) cubren las 10
+operaciones REST con el mismo flujo. En local no requieren token; contra
+producción, la carpeta `Public` corre sin sesión y la corrida completa es
+opcional (requiere un Firebase ID token). Los comandos y los reportes están en
+[`oas/README.md`](oas/README.md).
+
 ## Despliegue
 
 Los archivos de despliegue están en [`sources/deploy/`](sources/deploy/README.md). El flujo
@@ -237,8 +250,8 @@ firebase login
 `sources/deploy/deploy.sh` configura `INTERNAL_AUTH_AUDIENCE` con la URL del
 servicio Go e `INTERNAL_AUTH_ALLOWED_EMAILS` con la cuenta de servicio del
 gateway. También fija `TRUST_PROXY=1` en el gateway. Los servicios están
-desplegados con estas variables; sus revisiones actuales son `task-manager-go-00003-7tn`
-y `task-manager-gateway-00002-6zc`.
+desplegados con estas variables; sus revisiones actuales son `task-manager-go-00005-t7g`
+y `task-manager-gateway-00005-d64`.
 
 El despliegue crea Firestore en la ubicación seleccionada, si todavía no existe.
 La ubicación de una base Firestore no se puede cambiar después de crearla.

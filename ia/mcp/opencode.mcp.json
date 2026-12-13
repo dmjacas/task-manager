@@ -1,0 +1,26 @@
+{
+  "tool": "OpenCode",
+  "used": false,
+  "verified": {
+    "date": "2026-12-13",
+    "source": "~/.local/share/opencode/opencode.db, tabla session_part (type='tool')",
+    "sessions": 3,
+    "mcpToolCalls": 0
+  },
+  "note": "Servidores MCP que OpenCode tenía disponibles en este proyecto. Se conectaron al abrir la sesión, pero no se invocó ninguna de sus herramientas. Configuración saneada: sin tokens, correos, URLs ni valores de entorno.",
+  "servers": {
+    "mui-mcp": {
+      "type": "local",
+      "command": ["npx", "-y", "@mui/mcp@latest"],
+      "tools": 2,
+      "invoked": false
+    },
+    "ppm-doc": {
+      "type": "local",
+      "command": ["npx", "-y", "ppm-doc@latest"],
+      "environmentKeysOmitted": ["JIRA_API_TOKEN", "JIRA_EMAIL", "JIRA_URL"],
+      "tools": 4,
+      "invoked": false
+    }
+  }
+}
