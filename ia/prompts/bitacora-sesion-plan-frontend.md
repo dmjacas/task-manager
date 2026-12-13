@@ -469,3 +469,14 @@ También se marcaron en el checklist §9 los ítems ya cumplidos.
 > que queda pendiente ?
 
 **Resultado:** se revisó el estado en vivo. El repo sigue respondiendo 404 sin autenticar (no es público), el gateway sigue en `00002-6zc` con `/health` → 404, y `video/` sigue vacío, igual que los exports de Postman/SoapUI en `oas/`. Los cambios de `ia/` siguen sin commit.
+
+## 33. Postman y SoapUI
+
+**Prompt**
+> implementa paso 4
+
+**Resultado:** se interpretó como el paso 4 de la lista de pendientes de la entrada #32 (Postman y SoapUI).
+- **Postman:** `oas/postman/task-manager.postman_collection.json` (v2.1) con entornos local y prod. Tres carpetas: `Public` (health y 401 sin sesión), `Tasks lifecycle` (crear, get, patch, list con cursor, completar idempotente, borrar y 404) y `Validation` (5 casos de 422). Cada request tiene `pm.test` contra los schemas del OAS.
+- **SoapUI:** `oas/soapui/task-manager-soapui-project.xml` (5.x), con el servicio REST por recurso y operationId y una test suite equivalente con aserciones Groovy.
+- **Generadores:** `build-collection.mjs` y `build-project.mjs` en cada carpeta; documentado en `oas/README.md`.
+- **Verificación:** JSON y XML bien formados; con curl contra el gateway local se confirmaron los códigos esperados de `/health` y de los 4 casos de 422. La corrida con newman quedó bloqueada por permisos, y SoapUI no está instalado, así que ninguna de las dos suites se ha ejecutado entera.

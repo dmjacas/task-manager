@@ -49,7 +49,7 @@ Lo que más puntos arriesga ahora es la **entrega**:
 | N7 | Firestore + scripts (4) | 🟢 | `setup.sh --emulator` y `--prod`; índice READY |
 | N8 | GraphQL + tests (2) | 🟡 | Tests en las 3 capas + E2E; GraphQL no implementado |
 | N9 | 2 patrones por capa (4) | 🟢 | `// PATTERN:` + `sources/docs/patterns.md` |
-| E1 | SoapUI / Postman (2) | 🔴 | No hay exports en `oas/` |
+| E1 | SoapUI / Postman (2) | 🟡 | `oas/postman/` (colección + entornos local/prod) y `oas/soapui/` (proyecto 5.x), 9 operaciones; ver `oas/README.md`. Falta la corrida con newman y contra prod con token |
 | E2 | Video (estructura `/video`) | 🔴 | `video/` vacío |
 | E3 | `/ia` completo (5, parte de E8) | 🟢 | `ia/skills/README.md` (5 skills del front + capacidades de Claude), `ia/mcp/README.md` (sin MCP, verificado en los transcripts), `ia/tools/README.md` y `ia/log.md`. Faltan las pausas y la hora de fin en `log.md`, y confirmar el uso de MCP de la otra sesión |
 | E4 | `readme.md` (2) | 🟢 | Arquitectura, setup, tests, seguridad y URLs; ya documenta `/health` |
@@ -84,7 +84,7 @@ Lo que más puntos arriesga ahora es la **entrega**:
    - login en Hosting;
    - `GATEWAY=<url> TOKEN=<ID token> ia/tools/e2e-local.sh`, que crea 25 tareas: 3 páginas;
    - recorrer la UI (crear, completar, eliminar, scroll) y cerrar T14 y la story 3.2.
-5. **Postman y SoapUI** generados desde el OAS, guardados en `oas/` y ejecutados contra producción.
+5. ~~**Postman y SoapUI**~~ 🟡: colecciones en `oas/postman/` y `oas/soapui/`. Falta ejecutarlas (newman local; prod con token real) y abrir el proyecto en SoapUI.
 6. **Video:** grabación del proceso + `video/README.md` con un índice por minuto (BMad, SDD, OAS).
 7. GraphQL, solo si sobra tiempo (peso 2).
 8. Zip de la entrega y correo de finalización.

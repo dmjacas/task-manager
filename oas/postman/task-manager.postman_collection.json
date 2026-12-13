@@ -1,0 +1,830 @@
+{
+  "info": {
+    "name": "Task Manager API",
+    "description": "Colección construida desde `oas/openapi.yaml` (OpenAPI 3.1). Las carpetas se ejecutan en orden: la de tareas crea una tarea, la recorre (get, patch, list, complete idempotente) y la borra.\n\n- `Public`: no requiere token, se puede correr contra producción sin sesión.\n- `Tasks lifecycle` y `Validation`: requieren `token` (Firebase ID token en prod, `local-dev-token` en local con `AUTH_MODE=dev`).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "taskId",
+      "value": ""
+    },
+    {
+      "key": "completedAt",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Public",
+      "description": "Sonda de salud y rechazo sin credenciales válidas.",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "OAS operationId: `getPublicHealth`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"body {status: ok}\", () => pm.expect(pm.response.json()).to.eql({ status: \"ok\" }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /tasks sin token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ]
+            },
+            "description": "OAS operationId: `listTasks`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"problem+json (RFC 9457)\", () => {",
+                  "pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "const b = pm.response.json();",
+                  "pm.expect(b).to.include.keys(\"type\", \"title\", \"status\");",
+                  "pm.expect(b.status).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /tasks token inválido -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "not-a-jwt",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ]
+            },
+            "description": "OAS operationId: `listTasks`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"problem+json (RFC 9457)\", () => {",
+                  "pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "const b = pm.response.json();",
+                  "pm.expect(b).to.include.keys(\"type\", \"title\", \"status\");",
+                  "pm.expect(b.status).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /tasks local-dev-token -> 401 en prod",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "local-dev-token",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ]
+            },
+            "description": "OAS operationId: `listTasks`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"env\") !== \"prod\") { pm.test(\"solo aplica en prod (skip)\", () => {}); return; }",
+                  "",
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"problem+json (RFC 9457)\", () => {",
+                  "pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "const b = pm.response.json();",
+                  "pm.expect(b).to.include.keys(\"type\", \"title\", \"status\");",
+                  "pm.expect(b.status).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tasks lifecycle",
+      "item": [
+        {
+          "name": "GET /me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me"
+              ]
+            },
+            "description": "OAS operationId: `getMe`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"perfil con nombre y correo\", () => {",
+                  "const b = pm.response.json();",
+                  "pm.expect(b).to.have.all.keys(\"id\", \"name\", \"email\", \"picture\");",
+                  "pm.expect(b.email).to.include(\"@\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /tasks",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman {{$timestamp}}\",\n  \"description\": \"Creada por la colección Postman\"\n}"
+            },
+            "description": "OAS operationId: `createTask`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Task cumple el schema del OAS\", () => {",
+                  "pm.expect(t).to.have.all.keys(\"id\", \"title\", \"description\", \"status\", \"createdAt\", \"completedAt\");",
+                  "pm.expect(t.id).to.match(/^[0-9A-HJKMNP-TV-Z]{26}$/);",
+                  "pm.expect([\"pending\", \"completed\"]).to.include(t.status);",
+                  "pm.expect(new Date(t.createdAt).toISOString()).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"pending, sin completedAt\", () => { pm.expect(t.status).to.eql(\"pending\"); pm.expect(t.completedAt).to.eql(null); });",
+                  "pm.test(\"Location apunta a la tarea\", () => pm.expect(pm.response.headers.get(\"Location\")).to.include(t.id));",
+                  "pm.collectionVariables.set(\"taskId\", t.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /tasks/{id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{taskId}}"
+              ]
+            },
+            "description": "OAS operationId: `getTask`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Task cumple el schema del OAS\", () => {",
+                  "pm.expect(t).to.have.all.keys(\"id\", \"title\", \"description\", \"status\", \"createdAt\", \"completedAt\");",
+                  "pm.expect(t.id).to.match(/^[0-9A-HJKMNP-TV-Z]{26}$/);",
+                  "pm.expect([\"pending\", \"completed\"]).to.include(t.status);",
+                  "pm.expect(new Date(t.createdAt).toISOString()).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"es la tarea creada\", () => pm.expect(t.id).to.eql(pm.collectionVariables.get(\"taskId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /tasks/{id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{taskId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman editada\"\n}"
+            },
+            "description": "OAS operationId: `updateTask`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Task cumple el schema del OAS\", () => {",
+                  "pm.expect(t).to.have.all.keys(\"id\", \"title\", \"description\", \"status\", \"createdAt\", \"completedAt\");",
+                  "pm.expect(t.id).to.match(/^[0-9A-HJKMNP-TV-Z]{26}$/);",
+                  "pm.expect([\"pending\", \"completed\"]).to.include(t.status);",
+                  "pm.expect(new Date(t.createdAt).toISOString()).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"título actualizado\", () => pm.expect(t.title).to.eql(\"Postman editada\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /tasks?limit=1 (más reciente primero)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks?limit=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "OAS operationId: `listTasks`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"TaskList: items, nextCursor, hasMore\", () => pm.expect(b).to.have.all.keys(\"items\", \"nextCursor\", \"hasMore\"));",
+                  "pm.test(\"respeta limit\", () => pm.expect(b.items.length).to.eql(1));",
+                  "pm.test(\"la recién creada va primero\", () => pm.expect(b.items[0].id).to.eql(pm.collectionVariables.get(\"taskId\")));",
+                  "pm.test(\"cursor coherente con hasMore\", () => pm.expect(b.hasMore).to.eql(b.nextCursor !== null));",
+                  "if (b.nextCursor) pm.collectionVariables.set(\"cursor\", b.nextCursor);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /tasks?cursor (página siguiente)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks?limit=1&cursor={{cursor}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "1"
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}"
+                }
+              ]
+            },
+            "description": "OAS operationId: `listTasks`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"cursor\")) { pm.test(\"una sola tarea: sin página siguiente (skip)\", () => {}); return; }",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"no repite la tarea de la página anterior\", () => {",
+                  "const ids = pm.response.json().items.map((i) => i.id);",
+                  "pm.expect(ids).to.not.include(pm.collectionVariables.get(\"taskId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /tasks/{id}/complete",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks/{{taskId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{taskId}}",
+                "complete"
+              ]
+            },
+            "description": "OAS operationId: `completeTask`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Task cumple el schema del OAS\", () => {",
+                  "pm.expect(t).to.have.all.keys(\"id\", \"title\", \"description\", \"status\", \"createdAt\", \"completedAt\");",
+                  "pm.expect(t.id).to.match(/^[0-9A-HJKMNP-TV-Z]{26}$/);",
+                  "pm.expect([\"pending\", \"completed\"]).to.include(t.status);",
+                  "pm.expect(new Date(t.createdAt).toISOString()).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"completed con completedAt\", () => { pm.expect(t.status).to.eql(\"completed\"); pm.expect(t.completedAt).to.be.a(\"string\"); });",
+                  "pm.collectionVariables.set(\"completedAt\", t.completedAt);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /tasks/{id}/complete (idempotente)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks/{{taskId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{taskId}}",
+                "complete"
+              ]
+            },
+            "description": "OAS operationId: `completeTask`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"conserva el completedAt original\", () => pm.expect(pm.response.json().completedAt).to.eql(pm.collectionVariables.get(\"completedAt\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /tasks/{id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{taskId}}"
+              ]
+            },
+            "description": "OAS operationId: `deleteTask`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"sin cuerpo\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /tasks/{id} tras borrar -> 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{taskId}}"
+              ]
+            },
+            "description": "OAS operationId: `getTask`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"problem+json (RFC 9457)\", () => {",
+                  "pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "const b = pm.response.json();",
+                  "pm.expect(b).to.include.keys(\"type\", \"title\", \"status\");",
+                  "pm.expect(b.status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Validation",
+      "description": "Rechazos del validador OAS del gateway (422 problem+json).",
+      "item": [
+        {
+          "name": "POST /tasks título vacío -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"   \"\n}"
+            },
+            "description": "OAS operationId: `createTask`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"problem+json (RFC 9457)\", () => {",
+                  "pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "const b = pm.response.json();",
+                  "pm.expect(b).to.include.keys(\"type\", \"title\", \"status\");",
+                  "pm.expect(b.status).to.eql(422);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /tasks título > 120 -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n}"
+            },
+            "description": "OAS operationId: `createTask`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"problem+json (RFC 9457)\", () => {",
+                  "pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "const b = pm.response.json();",
+                  "pm.expect(b).to.include.keys(\"type\", \"title\", \"status\");",
+                  "pm.expect(b.status).to.eql(422);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /tasks campo desconocido -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"ok\",\n  \"status\": \"completed\"\n}"
+            },
+            "description": "OAS operationId: `createTask`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"problem+json (RFC 9457)\", () => {",
+                  "pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "const b = pm.response.json();",
+                  "pm.expect(b).to.include.keys(\"type\", \"title\", \"status\");",
+                  "pm.expect(b.status).to.eql(422);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /tasks?limit=51 -> 422",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks?limit=51",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "51"
+                }
+              ]
+            },
+            "description": "OAS operationId: `listTasks`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"problem+json (RFC 9457)\", () => {",
+                  "pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "const b = pm.response.json();",
+                  "pm.expect(b).to.include.keys(\"type\", \"title\", \"status\");",
+                  "pm.expect(b.status).to.eql(422);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /tasks/{id} id inválido -> 422",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks/no-es-ulid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "no-es-ulid"
+              ]
+            },
+            "description": "OAS operationId: `getTask`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"problem+json (RFC 9457)\", () => {",
+                  "pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "const b = pm.response.json();",
+                  "pm.expect(b).to.include.keys(\"type\", \"title\", \"status\");",
+                  "pm.expect(b.status).to.eql(422);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
