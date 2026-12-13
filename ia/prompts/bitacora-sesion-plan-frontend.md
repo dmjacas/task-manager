@@ -21,6 +21,7 @@ Los prompts se copian textualmente. Las horas son de Ecuador (UTC-5) y salen de 
 | 12 | ~15:09 | Fase 5 (Java instalado) |
 | 13 | 15:11 | Evidencia IA (`ia/prompts`) |
 | 14 | ~15:13 | Seguimiento del plan |
+| 24 | 15:31 | Seguimiento del plan |
 
 ---
 
@@ -255,3 +256,81 @@ Mientras se implementaba la Fase 5, otra sesión hizo commits y preparó archivo
 Además, en esta sesión se escribieron dos herramientas que funcionan como instrucciones ejecutables y que sirven de evidencia:
 - `ia/tools/e2e-local.sh`: prueba E2E de la API en memoria, contra el emulador o contra un entorno desplegado.
 - `scripts-db/setup.sh` y `scripts-db/seed/seed.mjs`: preparación reproducible de Firestore.
+
+---
+
+# Continuación — prompts del usuario en la sesión de despliegue
+
+Se agregan cronológicamente los prompts recibidos después de la bitácora anterior.
+Se conservan literalmente, incluidos errores tipográficos. Las horas exactas no
+están disponibles para todos los mensajes; se omiten para no inventarlas.
+
+## 15. Registrar los prompts iniciales
+
+**Prompt**
+> crea en la carpeta @ia/prompts un md con los poront que he escrito hasta ahora
+
+**Resultado:** se creó `ia/prompts/prompts-del-usuario.md` con los prompts iniciales de esta sesión.
+
+## 16. Revisar pendientes del plan
+
+**Prompt**
+> que queda pendiente en el plan de implementacion
+
+**Resultado:** se comparó el estado del repositorio con las fases del plan y se resumieron los pendientes, incluyendo la validación del frontend, BMad/SDD, Firestore, despliegues y documentación.
+
+## 17. Preparar artefactos de Google Cloud
+
+**Prompt**
+> crea los artefactos en google para desplegar el proyecto
+
+**Resultado:** se añadieron `.firebaserc`, `firebase.json`, reglas e índices de Firestore, datos de seed y archivos de despliegue en `deploy/`. Se verificó que el sitio de Firebase Hosting `dotted-wind-332118` existía.
+
+## 18. Ejecutar el despliegue
+
+**Prompt**
+> ejecuta el deploy
+
+**Resultado:** se desplegaron Firestore Native en `southamerica-east1`, Artifact Registry, las cuentas de servicio, el servicio Go privado, el gateway y el frontend en Firebase Hosting. Se publicaron también reglas e índices. Se corrigió el build de Cloud Build durante la ejecución. El smoke test confirmó Hosting `200`, gateway anónimo `401` y CORS; `/healthz` del gateway presentó una respuesta `404` de Google Front End.
+
+## 19. Reportar error de Google SSO
+
+**Prompt**
+> No se pudo iniciar sesión con Google. Intenta de nuevo.
+
+**Resultado:** la API de Firebase devolvió `CONFIGURATION_NOT_FOUND`. Se identificó que Firebase Authentication no estaba inicializado en el proyecto.
+
+## 20. Solicitar comando para permitir cuentas Google
+
+**Prompt**
+> genera el comando de gcloud para que permina atuenticacion de cualquer correo de google
+
+**Resultado:** se explicó que no hay un subcomando directo de `gcloud`; se entregó una secuencia con Identity Platform REST API y se indicó que se requieren credenciales OAuth de tipo Web.
+
+## 21. Autorizar configuración directa
+
+**Prompt**
+> puedes hacerlo tu mismo
+
+**Resultado:** se habilitó Identity Toolkit API y se inicializó Firebase Authentication. Se comprobó que los dominios `dotted-wind-332118.web.app` y `dotted-wind-332118.firebaseapp.com` ya estaban autorizados. La configuración del proveedor Google quedó pendiente porque el proyecto no tenía un OAuth Client ID/Secret disponible.
+
+## 22. Revisar secretos antes de publicar
+
+**Prompt**
+> analiza que no se tenga ningun token ni clave en el codigo para subir al repo
+
+**Resultado:** no se encontraron claves privadas, API keys reales ni credenciales de servicio. Se identificaron el token ficticio `local-dev-token` en código de desarrollo/pruebas y la falta de exclusión de `.env.production` en `.gitignore`; no había archivos `.env.production` presentes.
+
+## 23. Actualizar esta bitácora
+
+**Prompt**
+> actualiza los pront en la vitacora
+
+**Resultado:** se añadieron a esta bitácora los prompts de la sesión de despliegue y un resumen de cada resultado.
+
+## 24. Análisis de pendientes
+
+**Prompt**
+> analiza que queda pendiente ?
+
+**Resultado:** el agente cruzó el checklist de `task-manager.md` (§3 y §9) con el estado real del repositorio, Cloud Run y Hosting, y con el informe del agente Dev de BMad. Pendientes encontrados: hacer commit de las stories; añadir las variables `INTERNAL_AUTH_*` en `deploy.sh` antes de volver a desplegar; mover `deploy/` a `sources/`; crear `readme.md`, `video/README.md` e `ia/log.md`; exportar las colecciones Postman y SoapUI; actualizar `ia/sdd/` y guardar los prompts de SDD y OAS; correr `setup.sh --prod`; GraphQL es opcional.
