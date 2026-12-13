@@ -14,6 +14,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
   type InfiniteData,
   type QueryClient,
@@ -29,6 +30,8 @@ import { taskStore, useTaskStore } from "@/lib/store/task-store";
 import type { CreateTaskInput, Task, TaskPage } from "@/lib/types/task";
 
 const TASKS_KEY = ["tasks"] as const;
+// Own root key: TASKS_KEY is a prefix filter, so ["tasks", ...] would receive the page updaters.
+const STATS_KEY = ["task-stats"] as const;
 type Pages = InfiniteData<TaskPage, string | null>;
 
 function updateTaskInCache(client: QueryClient, id: string, update: (task: Task) => Task) {
@@ -93,9 +96,16 @@ export default function TasksPage() {
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
     [query.data],
   );
-  const completed = tasks.filter((task) => task.status === "completed").length;
-  const pending = tasks.length - completed;
-  const progress = tasks.length === 0 ? 0 : Math.round((completed / tasks.length) * 100);
+
+  // Totals come from the backend: the list only holds the pages scrolled so far.
+  const statsQuery = useQuery({ queryKey: STATS_KEY, queryFn: () => api.stats() });
+  const stats = statsQuery.data;
+  const total = stats?.total ?? 0;
+  const completed = stats?.completed ?? 0;
+  const pending = stats?.pending ?? 0;
+  const progress = total === 0 ? 0 : Math.round((completed / total) * 100);
+  const counter = (value: number) => (stats ? value : "—");
+  const refreshStats = () => void queryClient.invalidateQueries({ queryKey: STATS_KEY });
 
   const createMutation = useMutation({
     mutationFn: (input: CreateTaskInput) => api.create(input),
@@ -118,6 +128,7 @@ export default function TasksPage() {
       void queryClient.invalidateQueries({ queryKey: TASKS_KEY });
     },
     onError: (error) => taskStore.notify("error", describeError(error)),
+    onSettled: refreshStats,
   });
 
   const completeMutation = useMutation({
@@ -139,7 +150,10 @@ export default function TasksPage() {
       taskStore.notify("error", describeError(error));
       void queryClient.invalidateQueries({ queryKey: TASKS_KEY });
     },
-    onSettled: (_data, _error, id) => taskStore.markBusy(id, false),
+    onSettled: (_data, _error, id) => {
+      taskStore.markBusy(id, false);
+      refreshStats();
+    },
   });
 
   const deleteMutation = useMutation({
@@ -166,7 +180,10 @@ export default function TasksPage() {
       taskStore.notify("error", describeError(error));
       void queryClient.invalidateQueries({ queryKey: TASKS_KEY });
     },
-    onSettled: (_data, _error, id) => taskStore.markBusy(id, false),
+    onSettled: (_data, _error, id) => {
+      taskStore.markBusy(id, false);
+      refreshStats();
+    },
   });
 
   const handleCreate = async (input: CreateTaskInput) => {
@@ -201,7 +218,7 @@ export default function TasksPage() {
               <FontAwesomeIcon icon={faListCheck} className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-xl font-black leading-none text-ink-900">{pending}</p>
+              <p className="text-xl font-black leading-none text-ink-900">{counter(pending)}</p>
               <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
                 Pendientes
               </p>
@@ -212,7 +229,7 @@ export default function TasksPage() {
               <FontAwesomeIcon icon={faCircleCheck} className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-xl font-black leading-none text-ink-900">{completed}</p>
+              <p className="text-xl font-black leading-none text-ink-900">{counter(completed)}</p>
               <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
                 Completadas
               </p>
@@ -224,9 +241,12 @@ export default function TasksPage() {
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
-                <p className="text-xl font-black leading-none text-ink-900">{tasks.length}</p>
+                <p className="text-xl font-black leading-none text-ink-900">{counter(total)}</p>
                 <p className="text-[11px] font-semibold text-ink-400">{progress}%</p>
               </div>
+              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
+                Total
+              </p>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-100">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-brand-500 to-emerald-400 transition-all duration-500"
@@ -254,7 +274,10 @@ export default function TasksPage() {
           </div>
           <button
             type="button"
-            onClick={() => void query.refetch()}
+            onClick={() => {
+              void query.refetch();
+              void statsQuery.refetch();
+            }}
             aria-label="Actualizar tareas"
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-ink-400 shadow-sm transition hover:text-brand-600"
           >

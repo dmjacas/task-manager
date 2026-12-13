@@ -30,6 +30,7 @@ func NewRouter(repo repository.TaskRepository, logger *slog.Logger, internalAuth
 		r.Get("/me", h.Me)
 		r.Get("/tasks", h.List)
 		r.Post("/tasks", h.Create)
+		r.Get("/tasks/stats", h.Stats)
 		r.Get("/tasks/{id}", h.Get)
 		r.Patch("/tasks/{id}", h.Patch)
 		r.Post("/tasks/{id}/complete", h.Complete)

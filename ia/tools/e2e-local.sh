@@ -105,18 +105,38 @@ api "$GATEWAY/api/v1/tasks?limit=1" >/dev/null
 check "orden: la más reciente primero" "$(jq_ 'b.items[0].title')" "E2E tarea 25"
 ID="$(jq_ 'b.items[0].id')"
 
+echo "4b. Totales del backend (no de la página cargada)"
+stats() { api "$GATEWAY/api/v1/tasks/stats" >/dev/null; jq_ 'b.total + "/" + b.pending + "/" + b.completed'; }
+check "GET /tasks/stats -> 200" "$(api "$GATEWAY/api/v1/tasks/stats")" 200
+IFS=/ read -r T0 P0 C0 <<<"$(stats)"
+if $FRESH; then check "stats con 25 tareas" "$T0/$P0/$C0" "25/25/0"
+else check "total = pendientes + completadas" "$((P0 + C0))" "$T0"; fi
+
 echo "5. Completar"
 check "POST /complete -> 200" "$(api -X POST "$GATEWAY/api/v1/tasks/$ID/complete")" 200
 check "status completed + completedAt" "$(jq_ 'b.status + "/" + (b.completedAt!==null)')" "completed/true"
 first="$(jq_ 'b.completedAt')"
 api -X POST "$GATEWAY/api/v1/tasks/$ID/complete" >/dev/null
 check "idempotente (mismo completedAt)" "$(jq_ 'b.completedAt')" "$first"
+check "stats tras completar (una sola vez)" "$(stats)" "$T0/$((P0 - 1))/$((C0 + 1))"
 
 echo "6. Eliminar"
 check "DELETE -> 204" "$(api -X DELETE "$GATEWAY/api/v1/tasks/$ID")" 204
 check "GET tras borrar -> 404" "$(api "$GATEWAY/api/v1/tasks/$ID")" 404
+check "stats tras eliminar la completada" "$(stats)" "$((T0 - 1))/$((P0 - 1))/$C0"
 
-echo "7. CORS para el front"
+echo "7. GraphQL (bonus N8)"
+gql() { curl -s -o "$LOGDIR/body.json" -w '%{http_code}' -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$1" "$GATEWAY/graphql"; }
+check "POST /graphql sin token -> 401" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"query":"{ me { id } }"}' "$GATEWAY/graphql")" 401
+check "query me -> 200" "$(gql '{"query":"{ me { email } }"}')" 200
+if $FRESH; then check "me.email desde la identidad" "$(jq_ 'b.data.me.email')" "local-dev@example.com"
+else check "me.email presente" "$(jq_ '/@/.test(b.data.me.email)')" true; fi
+check "tasks(limit:2) -> 200" "$(gql '{"query":"{ tasks(limit: 2) { items { id status } hasMore } }"}')" 200
+check "respeta el límite de 2" "$(jq_ 'b.data.tasks.items.length <= 2')" true
+check "limit 99 -> 422 en extensions" "$(gql '{"query":"{ tasks(limit: 99) { hasMore } }"}' >/dev/null; jq_ 'b.errors[0].extensions.status')" 422
+check "task id inválido -> 422" "$(gql '{"query":"{ task(id: \"nope\") { id } }"}' >/dev/null; jq_ 'b.errors[0].extensions.status')" 422
+
+echo "8. CORS para el front"
 check "preflight desde localhost:3000" "$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: http://localhost:3000' -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: authorization' "$GATEWAY/api/v1/tasks" | sed 's/^20[04]$/2xx/')" 2xx
 
 echo

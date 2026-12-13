@@ -22,6 +22,13 @@ export interface TaskList {
   hasMore: boolean;
 }
 
+/** Counters over every task of the caller (total = pending + completed). */
+export interface TaskStats {
+  total: number;
+  pending: number;
+  completed: number;
+}
+
 export interface CreateTaskInput {
   title: string;
   description?: string;
@@ -57,6 +64,7 @@ export interface TaskApi {
   patch(user: UserIdentity, id: string, input: PatchTaskInput): Promise<Task>;
   complete(user: UserIdentity, id: string): Promise<Task>;
   remove(user: UserIdentity, id: string): Promise<void>;
+  stats(user: UserIdentity): Promise<TaskStats>;
 }
 
 export interface TaskService {
@@ -66,6 +74,7 @@ export interface TaskService {
   patch(user: UserIdentity, id: string, input: PatchTaskInput): Promise<Task>;
   complete(user: UserIdentity, id: string): Promise<Task>;
   remove(user: UserIdentity, id: string): Promise<void>;
+  stats(user: UserIdentity): Promise<TaskStats>;
   me(user: UserIdentity): UserIdentity;
 }
 

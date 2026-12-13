@@ -293,3 +293,18 @@ func (h *TaskHandler) writeInternal(w http.ResponseWriter, r *http.Request, err 
 		"request_id", r.Header.Get("X-Request-Id"))
 	httpx.WriteProblem(w, httpx.ProblemFor(http.StatusInternalServerError, "Internal error", "Unexpected server error", r.URL.Path))
 }
+
+// Stats handles GET /api/v1/tasks/stats: totals for the caller, not the loaded page.
+func (h *TaskHandler) Stats(w http.ResponseWriter, r *http.Request) {
+	identity, ok := middleware.FromContext(r.Context())
+	if !ok {
+		httpx.WriteProblem(w, httpx.ProblemFor(http.StatusUnauthorized, "Unauthorized", "Missing identity", r.URL.Path))
+		return
+	}
+	stats, err := h.repo.Stats(r.Context(), identity.ID)
+	if err != nil {
+		h.writeInternal(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, stats)
+}

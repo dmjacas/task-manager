@@ -23,4 +23,6 @@ type TaskRepository interface {
 	Update(ctx context.Context, userID, taskID string, in UpdateInput) (domain.Task, error)
 	Complete(ctx context.Context, userID, taskID string) (domain.Task, error)
 	Delete(ctx context.Context, userID, taskID string) error
+	// Stats counts every task of the user, independent of pagination.
+	Stats(ctx context.Context, userID string) (domain.Stats, error)
 }

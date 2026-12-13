@@ -128,3 +128,21 @@ func (m *MemoryTaskRepository) Delete(_ context.Context, userID, taskID string) 
 	delete(m.tasks, taskID)
 	return nil
 }
+
+func (m *MemoryTaskRepository) Stats(_ context.Context, userID string) (domain.Stats, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	var s domain.Stats
+	for _, t := range m.tasks {
+		if t.UserID != userID {
+			continue
+		}
+		if t.Status == domain.StatusCompleted {
+			s.Completed++
+		} else {
+			s.Pending++
+		}
+	}
+	s.Total = s.Pending + s.Completed
+	return s, nil
+}

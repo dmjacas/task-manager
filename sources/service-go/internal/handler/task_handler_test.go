@@ -467,3 +467,31 @@ func TestTaskResponseShape(t *testing.T) {
 		t.Fatalf("client-supplied id must be rejected with 422, got %d", resp.StatusCode)
 	}
 }
+
+// Totals cover every task of the caller, not only the page the UI has loaded.
+func TestStatsCountAllTasksNotThePage(t *testing.T) {
+	t.Parallel()
+	srv := newTestServer(t, repository.NewMemory())
+	var ids []string
+	for i := 0; i < 12; i++ {
+		resp := request(t, http.MethodPost, srv.URL+"/api/v1/tasks", `{"title":"t"}`, "u")
+		ids = append(ids, decode[apiTask](t, resp.Body).ID)
+	}
+	request(t, http.MethodPost, srv.URL+"/api/v1/tasks", `{"title":"ajena"}`, "other")
+	for _, id := range ids[:3] {
+		request(t, http.MethodPost, srv.URL+"/api/v1/tasks/"+id+"/complete", "", "u")
+	}
+
+	page := decode[listBody](t, request(t, http.MethodGet, srv.URL+"/api/v1/tasks?limit=5", "", "u").Body)
+	if len(page.Items) != 5 {
+		t.Fatalf("page size: %d", len(page.Items))
+	}
+	resp := request(t, http.MethodGet, srv.URL+"/api/v1/tasks/stats", "", "u")
+	got := decode[domain.Stats](t, resp.Body)
+	if resp.StatusCode != http.StatusOK || got != (domain.Stats{Total: 12, Pending: 9, Completed: 3}) {
+		t.Fatalf("stats: %d %+v", resp.StatusCode, got)
+	}
+	if resp := request(t, http.MethodGet, srv.URL+"/api/v1/tasks/stats", "", ""); resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("stats without identity: %d", resp.StatusCode)
+	}
+}

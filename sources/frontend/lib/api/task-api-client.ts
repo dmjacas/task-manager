@@ -7,6 +7,7 @@ import type {
   TaskDTO,
   TaskListDTO,
   TaskPage,
+  TaskStats,
 } from "@/lib/types/task";
 
 export type TokenProvider = (forceRefresh?: boolean) => Promise<string | null>;
@@ -71,6 +72,11 @@ export class TaskApiClient {
 
   async remove(id: string): Promise<void> {
     await this.request<void>(`/api/v1/tasks/${encodeURIComponent(id)}`, { method: "DELETE" });
+  }
+
+  /** Totals for all the user's tasks; the list only holds the pages loaded so far. */
+  async stats(): Promise<TaskStats> {
+    return this.request<TaskStats>("/api/v1/tasks/stats");
   }
 
   async me(): Promise<MeDTO> {

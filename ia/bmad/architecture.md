@@ -204,7 +204,7 @@ flowchart TB
 6. **La caché de `/me` crece sin límite.** `meCache` (`task-facade.ts:13`) nunca expulsa entradas; esto crece con el número de usuarios distintos por instancia.
 7. **Código muerto y scripts rotos.** Hay una línea inalcanzable en `deepClone` (`oas-validator.ts:198`). El script `contract` de `package.json` apunta a `test/contract.test.ts`, que no existe, y lo oculta con `|| true`.
 8. **Requisitos sin implementar:**
-   - No hay GraphQL (N8, opcional).
+   - GraphQL (N8, opcional): implementado como bonus en `sources/gateway/src/graphql/` (`POST /graphql`, misma fachada y reglas OAS).
    - No existen `sources/docs/patterns.md` (N9) ni las colecciones Postman/SoapUI (E1).
    - El despliegue a Cloud Run (N5) y a Hosting (N6) no se ha ejecutado aún.
    - `deploy/` estaba en la raíz y no en `sources/deploy/` (E8). Resuelto: se movió a `sources/deploy/`.

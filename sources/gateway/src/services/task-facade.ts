@@ -43,6 +43,10 @@ export class TaskFacade implements TaskService {
     return this.client.remove(user, id);
   }
 
+  stats(user: UserIdentity) {
+    return this.client.stats(user);
+  }
+
   /** Bonus: /me is cached for a short TTL because it is called on every render. */
   me(user: UserIdentity): UserIdentity {
     const cached = this.meCache.get(user.id);

@@ -16,6 +16,13 @@ export interface TaskPage {
   hasMore: boolean;
 }
 
+/** Counters over every task of the user, computed by the backend (not the loaded pages). */
+export interface TaskStats {
+  total: number;
+  pending: number;
+  completed: number;
+}
+
 export interface AppUser {
   uid: string;
   displayName: string;

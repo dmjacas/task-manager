@@ -82,6 +82,12 @@ class FakeTaskService implements TaskService {
     if (!this.items.delete(id)) throw ApiProblem.notFound("Task not found");
   }
 
+  async stats(_user: UserIdentity) {
+    const all = [...this.items.values()];
+    const completed = all.filter((t) => t.status === "completed").length;
+    return { total: all.length, pending: all.length - completed, completed };
+  }
+
   me(user: UserIdentity) {
     return user;
   }
@@ -215,6 +221,24 @@ describe("gateway", () => {
     const missing = await app.inject({ method: "GET", url: `/api/v1/tasks/${VALID_ID}`, headers: auth });
     expect(missing.statusCode).toBe(404);
     expect(missing.headers["content-type"]).toContain("application/problem+json");
+  });
+
+  it("returns task stats from the service, not from the loaded page", async () => {
+    service.items.clear();
+    for (const [i, status] of (["pending", "completed", "pending"] as const).entries()) {
+      const id = `01J8ZZZZZZZZZZZZZZZZZZZZZ${i}`;
+      service.items.set(id, { id, title: "t", description: "", status, createdAt: "2026-12-13T12:00:00.000Z", completedAt: null });
+    }
+    const page = await app.inject({ method: "GET", url: "/api/v1/tasks?limit=1", headers: auth });
+    expect(page.json().items).toHaveLength(1);
+
+    const response = await app.inject({ method: "GET", url: "/api/v1/tasks/stats", headers: auth });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ total: 3, pending: 2, completed: 1 });
+
+    const anonymous = await app.inject({ method: "GET", url: "/api/v1/tasks/stats" });
+    expect(anonymous.statusCode).toBe(401);
+    service.items.clear();
   });
 
   it("returns problem+json for unknown routes", async () => {

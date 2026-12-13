@@ -25,6 +25,8 @@ tags:
     description: Authenticated user profile
   - name: tasks
     description: Task lifecycle
+  - name: graphql
+    description: Bonus GraphQL transport (same facade as REST)
 security:
   - firebaseAuth: []
 paths:
@@ -155,6 +157,28 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/v1/tasks/stats:
+    get:
+      operationId: getTaskStats
+      tags: [tasks]
+      summary: Count the caller's tasks by status
+      description: |
+        Totals over every task owned by the caller, independent of the page
+        loaded by the list (`total = pending + completed`). Firestore answers
+        with COUNT aggregations, so no task documents are read.
+      responses:
+        "200":
+          description: Task counters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskStats"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /api/v1/tasks/{id}:
     parameters:
       - $ref: "#/components/parameters/TaskId"
@@ -254,6 +278,40 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
+  /graphql:
+    post:
+      operationId: executeGraphQL
+      tags: [graphql]
+      summary: Execute a GraphQL query (bonus N8)
+      description: |
+        Bonus transport over the same `TaskFacade` as the REST endpoints. The
+        document must be a JSON body with `query`, optional `variables` and
+        `operationName`. Supported fields: `me`, `tasks(cursor, limit)` and
+        `task(id)`, with the same ULID, pagination and ownership rules.
+
+        Resolver errors use the GraphQL envelope (HTTP 200 with `errors`) and
+        put the RFC 9457 `status`, `title` and field errors in `extensions`.
+        Transport errors (missing or invalid Bearer token, rate limit) still
+        answer `application/problem+json`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GraphQLRequest"
+      responses:
+        "200":
+          description: GraphQL result; may contain data, errors, or both
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphQLResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
 components:
   securitySchemes:
     firebaseAuth:
@@ -332,6 +390,69 @@ components:
           type: [string, "null"]
         hasMore:
           type: boolean
+    GraphQLRequest:
+      type: object
+      additionalProperties: false
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 1
+        operationName:
+          type: [string, "null"]
+        variables:
+          type: [object, "null"]
+          additionalProperties: true
+    GraphQLResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        data:
+          type: [object, "null"]
+          additionalProperties: true
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphQLError"
+    GraphQLError:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message:
+          type: string
+        path:
+          type: array
+          items:
+            type: [string, integer]
+        locations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [line, column]
+            properties:
+              line:
+                type: integer
+              column:
+                type: integer
+        extensions:
+          type: object
+          additionalProperties: true
+    TaskStats:
+      type: object
+      additionalProperties: false
+      required: [total, pending, completed]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        pending:
+          type: integer
+          minimum: 0
+        completed:
+          type: integer
+          minimum: 0
     CreateTaskRequest:
       type: object
       additionalProperties: false

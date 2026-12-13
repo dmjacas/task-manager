@@ -8,10 +8,10 @@
 | `soapui/task-manager-soapui-project.xml` | Proyecto SoapUI 5.x (servicio REST + test suite con aserciones Groovy) |
 | `postman/build-collection.mjs`, `soapui/build-project.mjs` | Generadores: `node oas/postman/build-collection.mjs` y `node oas/soapui/build-project.mjs` |
 
-Ambas suites cubren las 9 operaciones del OAS con el mismo flujo, en tres grupos:
+Ambas suites cubren las 10 operaciones REST del OAS con el mismo flujo, en tres grupos:
 
 - **Public** (sin token): `GET /health` → 200, `/api/v1/tasks` sin token o con token inválido → 401 problem+json. Postman además verifica que `local-dev-token` se rechaza en prod.
-- **Tasks lifecycle**: `/me`, crear (201 + `Location`), get, patch, listar con `limit=1` y cursor, completar dos veces (idempotente, mismo `completedAt`), borrar (204) y 404 posterior. Postman crea además una tarea previa para que la página 2 por cursor tenga contenido. Todo lo que se crea se borra, así que no deja datos.
+- **Tasks lifecycle**: `/me`, crear (201 + `Location`), totales (`/tasks/stats`), get, patch, listar con `limit=1` y cursor, completar dos veces (idempotente, mismo `completedAt`), borrar (204) y 404 posterior. Postman crea además una tarea previa para que la página 2 por cursor tenga contenido. Todo lo que se crea se borra, así que no deja datos.
 - **Validation**: 422 problem+json por título vacío, título de más de 120 caracteres, campo desconocido, `limit=51` e id que no es ULID.
 
 ## Ejecutar

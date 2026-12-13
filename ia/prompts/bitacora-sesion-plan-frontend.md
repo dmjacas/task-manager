@@ -41,6 +41,7 @@ Los prompts se copian textualmente. Las horas son de Ecuador (UTC-5) y salen de 
 | 30 | 15:53 | Seguimiento del plan |
 | 31 | ~15:56 | Evidencia IA (`/ia`) |
 | 31 | — | Evidencia IA (`ia/prompts`) |
+| 37 | 16:10 | Bonus GraphQL (N8) |
 
 ---
 
@@ -502,3 +503,46 @@ También se marcaron en el checklist §9 los ítems ya cumplidos.
 - **newman prod, carpeta `Public`:** 4/4 requests y 8/8 aserciones: `/health` → 200 y tres casos de 401 problem+json (`reports/prod-public.xml`).
 - **SoapUI:** se descargó SoapUI 5.7.2 al scratchpad (Java 21 disponible); la corrida con `testrunner` quedó bloqueada por permisos.
 - **Pendiente:** la colección completa en prod, que requiere un Firebase ID token.
+
+## 36. Actualizar pendientes
+
+**Prompt**
+> actualiza pendientes
+
+**Resultado:** se actualizó "Estado actual" en `ia/task-manager.md` con la foto de las 16:06.
+- **Hallazgos nuevos:** el repo ya es público (la API responde 200) y `master` está al día con `origin/master` (`59e8448`). Hay cambios en staging de otra sesión, entre ellos `mercurius` en el gateway: GraphQL está en curso.
+- **Cambios de estado:** el paso 1 pasó a ✅, la fila de Git pasó a 🟢 y se anotó N8 como en curso.
+- **Sigue igual:** falta la corrida de SoapUI, la prueba con un usuario real, el video y las pausas y la hora de fin en `ia/log.md`.
+
+## 37. Implementar el bonus GraphQL
+
+**Prompt**
+> implementa 6. GraphQL (peso 2): solo si sobra tiempo.
+
+**Resultado:** se implementó `POST /graphql` en el gateway con Mercurius 16, sin tocar el frontend ni el servicio Go.
+- **Esquema:** `me`, `tasks(cursor, limit)` y `task(id)`; el enum `TaskStatus` conserva los valores `pending`/`completed` del contrato REST.
+- **Reutilización:** los resolvers delegan en la misma `TaskFacade` y validan los argumentos con el `OasValidator` (`listTasks`, `getTask`), por lo que ULID, límite 1–50 y cursor no se duplican.
+- **Seguridad:** se registra dentro del scope protegido, así que hereda el hook de Firebase y el rate limit por `uid`. Sin token responde `401 application/problem+json`.
+- **Errores:** los fallos de resolución usan el sobre GraphQL (HTTP 200 con `errors`) y exponen `status`, `title` y los errores de campo en `extensions`.
+- **Contrato y pruebas:** se documentó `/graphql` en `oas/openapi.yaml` (Spectral sin errores) y se añadieron 7 tests; gateway 40/40 y typecheck en verde.
+- **E2E:** `ia/tools/e2e-local.sh` cubre ahora 7 comprobaciones GraphQL; corrida completa 27/27.
+- **Despliegue:** se reconstruyó y desplegó solo el gateway en Cloud Run, revisión `task-manager-gateway-00004-kr6`. En producción `/graphql` responde 401 `problem+json` sin token y `/health` sigue en 200.
+
+## 37. Totales reales en la lista de tareas
+
+**Prompt**
+> corregir en el font y en el api que en la lista de tareas salen solo las que se filtran no el total coloca en total de las tareas en pendiente compleadas y total
+
+**Resultado:** las tarjetas Pendientes / Completadas / Total contaban solo las tareas de las páginas cargadas por el scroll. Ahora salen de un endpoint nuevo.
+- **API:** `GET /api/v1/tasks/stats` → `{total, pending, completed}`.
+  - En Go: `Stats` en el puerto `TaskRepository`, con un adaptador en memoria y otro de Firestore (dos agregaciones COUNT, sin leer documentos ni necesitar índice compuesto). La ruta estática va antes de `/tasks/{id}`.
+  - En el gateway: tipo `TaskStats`, cliente, fachada, handler y ruta.
+  - En el OAS: operación `getTaskStats` y schema `TaskStats`.
+- **Front:** `TaskApiClient.stats()` y `useQuery` con clave propia (`["task-stats"]`, porque `["tasks"]` filtra por prefijo). Se refresca al terminar cada alta, completado o borrado y con el botón de actualizar. Se agregó la etiqueta "Total".
+- **Tests:**
+  - Go: handler (12 tareas con página de 5 → 12/9/3) y contrato del repositorio;
+  - gateway: 41/41; front: 31/31, `next build` OK;
+  - E2E local: 31/31, contra el emulador de Firestore: 35/35 (con deltas de stats al completar y eliminar);
+  - Postman local: 22/22, 52 aserciones.
+- **Se tocó con cuidado:** había otra sesión trabajando en GraphQL en el gateway, el OAS y el E2E. Se hicieron ediciones puntuales y se agregó `stats` al fake de `test/graphql.test.ts`.
+- **Pendiente:** desplegar Go, el gateway y Hosting, y verificar en producción.

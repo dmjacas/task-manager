@@ -104,3 +104,10 @@ func (t *Task) Complete(now time.Time) bool {
 	t.CompletedAt = &completedAt
 	return true
 }
+
+// Stats counts the caller's tasks. Total = Pending + Completed.
+type Stats struct {
+	Total     int `json:"total"`
+	Pending   int `json:"pending"`
+	Completed int `json:"completed"`
+}

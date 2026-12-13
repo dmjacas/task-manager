@@ -18,3 +18,4 @@ Cada patrón está marcado en el código con un comentario `PATTERN:`; para list
 | Gateway · composición | Factory + DI | `sources/gateway/src/factory/app-factory.ts:37` | Raíz de composición única; los tests inyectan verificador y servicio falsos |
 | Gateway · handlers | Factory | `sources/gateway/src/factory/handler-factory.ts:15` | Handlers construidos con sus dependencias, sin singletons |
 | Gateway · validación | Strategy | `sources/gateway/src/validation/oas-validator.ts:105` | La validación sale de `oas/openapi.yaml` (fuente única del contrato) |
+| Gateway · GraphQL | Facade (segundo transporte) | `sources/gateway/src/graphql/resolvers.ts:19` | Los resolvers delegan en `TaskFacade` y reutilizan las reglas OAS de `listTasks`/`getTask` |

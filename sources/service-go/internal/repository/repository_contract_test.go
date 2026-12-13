@@ -92,6 +92,13 @@ func runContract(t *testing.T, repo repository.TaskRepository) {
 		t.Fatalf("foreign List leaked %d tasks", len(list))
 	}
 
+	if s, err := repo.Stats(ctx, owner); err != nil || s != (domain.Stats{Total: 3, Pending: 3}) {
+		t.Fatalf("stats before complete: %v %+v", err, s)
+	}
+	if s, err := repo.Stats(ctx, other); err != nil || s != (domain.Stats{}) {
+		t.Fatalf("foreign stats leaked: %v %+v", err, s)
+	}
+
 	first, err := repo.Complete(ctx, owner, ids[0])
 	if err != nil || first.Status != domain.StatusCompleted || first.CompletedAt == nil {
 		t.Fatalf("complete: %v %+v", err, first)
@@ -100,8 +107,14 @@ func runContract(t *testing.T, repo repository.TaskRepository) {
 	if err != nil || !again.CompletedAt.Equal(*first.CompletedAt) {
 		t.Fatalf("complete must be idempotent: %v %+v vs %+v", err, again.CompletedAt, first.CompletedAt)
 	}
+	if s, err := repo.Stats(ctx, owner); err != nil || s != (domain.Stats{Total: 3, Pending: 2, Completed: 1}) {
+		t.Fatalf("stats after complete: %v %+v", err, s)
+	}
 	if err := repo.Delete(ctx, owner, ids[0]); err != nil {
 		t.Fatal(err)
+	}
+	if s, err := repo.Stats(ctx, owner); err != nil || s != (domain.Stats{Total: 2, Pending: 2}) {
+		t.Fatalf("stats after delete: %v %+v", err, s)
 	}
 	if _, err := repo.Get(ctx, owner, ids[0]); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("Get after Delete: %v", err)

@@ -8,6 +8,7 @@ import { GoTaskClient } from "../clients/go-task-client.js";
 import { loadConfig, type GatewayConfig } from "../config.js";
 import { ApiProblem } from "../errors/problem.js";
 import { createTaskHandlers } from "../factory/handler-factory.js";
+import { registerGraphQL } from "../graphql/plugin.js";
 import { registerTaskRoutes } from "../routes/tasks.js";
 import { requestContext } from "../request-context.js";
 import { TaskFacade } from "../services/task-facade.js";
@@ -145,6 +146,8 @@ export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInsta
       }
     });
     await registerTaskRoutes(scope, handlers);
+    // Bonus N8: GraphQL shares the facade, auth hook and rate limiter.
+    await registerGraphQL(scope, service, validator);
   });
 
   app.addHook("onSend", async (request, reply, payload) => {

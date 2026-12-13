@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"cloud.google.com/go/firestore"
+	firestorepb "cloud.google.com/go/firestore/apiv1/firestorepb"
 	"github.com/dmjacas/task-manager/service-go/internal/domain"
 	"github.com/dmjacas/task-manager/service-go/internal/pagination"
 	"google.golang.org/grpc/codes"
@@ -187,4 +188,30 @@ func (r *FirestoreTaskRepository) Delete(ctx context.Context, userID, taskID str
 // IsNotFound is a small helper for callers that need to classify errors.
 func IsNotFound(err error) bool {
 	return errors.Is(err, domain.ErrNotFound)
+}
+
+// Stats uses Firestore COUNT aggregations (billed per 1000 index entries,
+// no documents read). Equality filters on userId+status need no composite index.
+func (r *FirestoreTaskRepository) Stats(ctx context.Context, userID string) (domain.Stats, error) {
+	count := func(q firestore.Query) (int, error) {
+		res, err := q.NewAggregationQuery().WithCount("n").Get(ctx)
+		if err != nil {
+			return 0, err
+		}
+		v, ok := res["n"].(*firestorepb.Value)
+		if !ok {
+			return 0, errors.New("firestore: unexpected count result")
+		}
+		return int(v.GetIntegerValue()), nil
+	}
+	mine := r.tasks().Where("userId", "==", userID)
+	total, err := count(mine)
+	if err != nil {
+		return domain.Stats{}, err
+	}
+	completed, err := count(mine.Where("status", "==", string(domain.StatusCompleted)))
+	if err != nil {
+		return domain.Stats{}, err
+	}
+	return domain.Stats{Total: total, Pending: total - completed, Completed: completed}, nil
 }

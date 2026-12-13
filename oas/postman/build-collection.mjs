@@ -116,6 +116,15 @@ const collection = {
             pm.test("Location apunta a la tarea", () => pm.expect(pm.response.headers.get("Location")).to.include(t.id));
             pm.collectionVariables.set("taskId", t.id);`,
         }),
+        req("GET /tasks/stats", "GET", "/api/v1/tasks/stats", {
+          operationId: "getTaskStats",
+          tests: `
+            pm.test("status 200", () => pm.response.to.have.status(200));
+            const s = pm.response.json();
+            pm.test("TaskStats: total, pending, completed", () => pm.expect(s).to.have.all.keys("total", "pending", "completed"));
+            pm.test("total = pending + completed", () => pm.expect(s.total).to.eql(s.pending + s.completed));
+            pm.test("cuenta al menos las 2 tareas creadas", () => pm.expect(s.pending).to.be.at.least(2));`,
+        }),
         req("GET /tasks/{id}", "GET", "/api/v1/tasks/{{taskId}}", {
           operationId: "getTask",
           tests: `

@@ -17,6 +17,7 @@ const resources = [
   { name: "health", path: "/health", methods: [["getPublicHealth", "GET"]] },
   { name: "me", path: "/api/v1/me", methods: [["getMe", "GET"]] },
   { name: "tasks", path: "/api/v1/tasks", methods: [["listTasks", "GET", ["limit", "cursor"]], ["createTask", "POST"]] },
+  { name: "stats", path: "/api/v1/tasks/stats", methods: [["getTaskStats", "GET"]] },
   { name: "task", path: "/api/v1/tasks/{id}", template: "id", methods: [["getTask", "GET"], ["updateTask", "PATCH"], ["deleteTask", "DELETE"]] },
   { name: "complete", path: "/api/v1/tasks/{id}/complete", template: "id", methods: [["completeTask", "POST"]] },
 ];
@@ -135,6 +136,12 @@ const suite = `<con:testSuite id="${id()}" name="Task Manager">
               "pending y guarda taskId",
               `${JSON_}\nassert j.status == 'pending' && j.completedAt == null\nassert messageExchange.responseHeaders['Location'][0].contains(j.id)\n${TC}\ntc.setPropertyValue('taskId', j.id)`,
             ),
+          ],
+        }),
+        step("GET /tasks/stats", "getTaskStats", {
+          asserts: [
+            status(200),
+            groovy("total = pending + completed", `${JSON_}\nassert j.keySet() == ['total','pending','completed'] as Set\nassert j.total == j.pending + j.completed\nassert j.pending >= 1`),
           ],
         }),
         step("GET /tasks/{id}", "getTask", {

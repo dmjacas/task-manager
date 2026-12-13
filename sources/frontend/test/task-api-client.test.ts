@@ -37,6 +37,17 @@ describe("TaskApiClient", () => {
     expect(page.hasMore).toBe(false);
   });
 
+  it("reads the task totals from /tasks/stats", async () => {
+    server.use(
+      http.get(`${BASE}/api/v1/tasks/stats`, ({ request }) => {
+        expect(request.headers.get("authorization")).toBe("Bearer token-1");
+        return HttpResponse.json({ total: 25, pending: 20, completed: 5 });
+      }),
+    );
+    const client = new TaskApiClient(BASE, async () => "token-1");
+    await expect(client.stats()).resolves.toEqual({ total: 25, pending: 20, completed: 5 });
+  });
+
   it("refreshes the token once after a 401 and retries", async () => {
     let calls = 0;
     server.use(

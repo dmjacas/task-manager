@@ -30,6 +30,10 @@ export function createTaskHandlers(service: TaskService, validator: OasValidator
       return service.list(requireUser(request), { limit: query.limit ?? 10, cursor: query.cursor });
     },
 
+    stats: async (request: FastifyRequest) => {
+      return service.stats(requireUser(request));
+    },
+
     create: async (request: FastifyRequest, reply: FastifyReply) => {
       const body = unwrap(
         validator.validateBody<CreateTaskInput>("createTask", request.body),

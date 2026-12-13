@@ -56,14 +56,55 @@ El contrato completo está en [`oas/openapi.yaml`](oas/openapi.yaml).
 | `GET` | `/api/v1/me` | Perfil autenticado |
 | `GET` | `/api/v1/tasks?limit=10&cursor=` | Listar una página |
 | `POST` | `/api/v1/tasks` | Crear una tarea |
+| `GET` | `/api/v1/tasks/stats` | Totales del usuario: `total`, `pending`, `completed` (conteos COUNT de Firestore, independientes de la página cargada) |
 | `GET` | `/api/v1/tasks/{id}` | Consultar una tarea |
 | `PATCH` | `/api/v1/tasks/{id}` | Editar título o descripción |
 | `POST` | `/api/v1/tasks/{id}/complete` | Completar (idempotente) |
 | `DELETE` | `/api/v1/tasks/{id}` | Eliminar |
+| `POST` | `/graphql` | Bonus N8: `me`, `tasks`, `task` sobre la misma fachada |
 
 Las rutas `/api/v1/*` requieren `Authorization: Bearer <Firebase ID token>`.
 La paginación se ejecuta en el backend; `hasMore` y `nextCursor` determinan
 si se solicita otra página.
+
+### GraphQL (bonus N8)
+
+`POST /graphql` expone el mismo dominio que REST mediante
+[Mercurius](https://mercurius.dev/). Usa la misma autenticación, rate limit y
+`TaskFacade`, y valida los argumentos con las reglas OAS de `listTasks` y
+`getTask`, así que no puede desviarse del contrato.
+
+```graphql
+query {
+  me {
+    name
+    email
+  }
+  tasks(limit: 10, cursor: null) {
+    items {
+      id
+      title
+      status
+      createdAt
+    }
+    nextCursor
+    hasMore
+  }
+}
+```
+
+```bash
+curl -sS https://task-manager-gateway-nccnu3pt6a-rj.a.run.app/graphql \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"query":"{ tasks(limit: 3) { items { id title status } hasMore } }"}'
+```
+
+Los errores de resolución viajan en el sobre GraphQL (HTTP 200 con `errors`) y
+llevan `extensions.status`, `extensions.title` y `extensions.errors` con el
+mismo formato RFC 9457. Sin token, el transporte responde igual que REST:
+`401 application/problem+json`.
+
 
 ## Requisitos para desarrollo local
 
@@ -220,7 +261,7 @@ modificar permisos IAM.
 
 ```text
 sources/frontend/       Next.js, React, Tailwind, Firebase Auth
-sources/gateway/        Fastify, autenticación, validación OAS y rate limit
+sources/gateway/        Fastify, autenticación, REST + GraphQL, validación OAS
 sources/service-go/     Servicio Go, dominio, repositorio Firestore y tests
 oas/                    Contrato OpenAPI y reglas Spectral
 scripts-db/             Reglas, índices, seed y emulador
@@ -239,4 +280,5 @@ busca en el directorio desde el que se ejecuta. Si se movieran, habría que pasa
 Los patrones están marcados en el código con `PATTERN:` y registrados en
 [`sources/docs/patterns.md`](sources/docs/patterns.md). Incluyen Repository y
 Strategy en Go; Adapter, Facade, Factory y Chain of Responsibility en el
-gateway; y Adapter, Facade, Observer y Strategy en el frontend.
+gateway (GraphQL reutiliza la misma Facade y la Strategy de validación OAS); y
+Adapter, Facade, Observer y Strategy en el frontend.

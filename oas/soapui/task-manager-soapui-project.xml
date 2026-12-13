@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<con:soapui-project id="tm-0087" activeEnvironment="Default" name="Task Manager API" resourceRoot="" soapui-version="5.7.2" abortOnError="false" runType="SEQUENTIAL" xmlns:con="http://eviware.com/soapui/config">
+<con:soapui-project id="tm-0093" activeEnvironment="Default" name="Task Manager API" resourceRoot="" soapui-version="5.7.2" abortOnError="false" runType="SEQUENTIAL" xmlns:con="http://eviware.com/soapui/config">
   <con:description>Construido desde oas/openapi.yaml. baseUrl y token son propiedades del proyecto (en local: http://localhost:18081 y local-dev-token con AUTH_MODE=dev; en prod: la URL del gateway y un Firebase ID token).</con:description>
   <con:settings/>
   
@@ -39,30 +39,39 @@
         <con:representation type="REQUEST"><con:mediaType>application/json</con:mediaType></con:representation>
       </con:method>
     </con:resource>
-    <con:resource name="task" path="/api/v1/tasks/{id}" id="tm-0009">
-      <con:settings/><con:parameters><con:parameter><con:name>id</con:name><con:style>TEMPLATE</con:style><con:type xmlns:xs="http://www.w3.org/2001/XMLSchema">xs:string</con:type><con:required>true</con:required></con:parameter></con:parameters>
-      <con:method name="getTask" method="GET" id="tm-0010">
-        <con:settings/><con:parameters></con:parameters>
-        <con:representation type="RESPONSE"><con:mediaType>application/json</con:mediaType><con:status>200 201</con:status></con:representation>
-        <con:representation type="FAULT"><con:mediaType>application/problem+json</con:mediaType><con:status>401 404 422 429 500</con:status></con:representation>
-        
-      </con:method>
-      <con:method name="updateTask" method="PATCH" id="tm-0011">
-        <con:settings/><con:parameters></con:parameters>
-        <con:representation type="RESPONSE"><con:mediaType>application/json</con:mediaType><con:status>200 201</con:status></con:representation>
-        <con:representation type="FAULT"><con:mediaType>application/problem+json</con:mediaType><con:status>401 404 422 429 500</con:status></con:representation>
-        <con:representation type="REQUEST"><con:mediaType>application/json</con:mediaType></con:representation>
-      </con:method>
-      <con:method name="deleteTask" method="DELETE" id="tm-0012">
+    <con:resource name="stats" path="/api/v1/tasks/stats" id="tm-0009">
+      <con:settings/><con:parameters></con:parameters>
+      <con:method name="getTaskStats" method="GET" id="tm-0010">
         <con:settings/><con:parameters></con:parameters>
         <con:representation type="RESPONSE"><con:mediaType>application/json</con:mediaType><con:status>200 201</con:status></con:representation>
         <con:representation type="FAULT"><con:mediaType>application/problem+json</con:mediaType><con:status>401 404 422 429 500</con:status></con:representation>
         
       </con:method>
     </con:resource>
-    <con:resource name="complete" path="/api/v1/tasks/{id}/complete" id="tm-0013">
+    <con:resource name="task" path="/api/v1/tasks/{id}" id="tm-0011">
       <con:settings/><con:parameters><con:parameter><con:name>id</con:name><con:style>TEMPLATE</con:style><con:type xmlns:xs="http://www.w3.org/2001/XMLSchema">xs:string</con:type><con:required>true</con:required></con:parameter></con:parameters>
-      <con:method name="completeTask" method="POST" id="tm-0014">
+      <con:method name="getTask" method="GET" id="tm-0012">
+        <con:settings/><con:parameters></con:parameters>
+        <con:representation type="RESPONSE"><con:mediaType>application/json</con:mediaType><con:status>200 201</con:status></con:representation>
+        <con:representation type="FAULT"><con:mediaType>application/problem+json</con:mediaType><con:status>401 404 422 429 500</con:status></con:representation>
+        
+      </con:method>
+      <con:method name="updateTask" method="PATCH" id="tm-0013">
+        <con:settings/><con:parameters></con:parameters>
+        <con:representation type="RESPONSE"><con:mediaType>application/json</con:mediaType><con:status>200 201</con:status></con:representation>
+        <con:representation type="FAULT"><con:mediaType>application/problem+json</con:mediaType><con:status>401 404 422 429 500</con:status></con:representation>
+        <con:representation type="REQUEST"><con:mediaType>application/json</con:mediaType></con:representation>
+      </con:method>
+      <con:method name="deleteTask" method="DELETE" id="tm-0014">
+        <con:settings/><con:parameters></con:parameters>
+        <con:representation type="RESPONSE"><con:mediaType>application/json</con:mediaType><con:status>200 201</con:status></con:representation>
+        <con:representation type="FAULT"><con:mediaType>application/problem+json</con:mediaType><con:status>401 404 422 429 500</con:status></con:representation>
+        
+      </con:method>
+    </con:resource>
+    <con:resource name="complete" path="/api/v1/tasks/{id}/complete" id="tm-0015">
+      <con:settings/><con:parameters><con:parameter><con:name>id</con:name><con:style>TEMPLATE</con:style><con:type xmlns:xs="http://www.w3.org/2001/XMLSchema">xs:string</con:type><con:required>true</con:required></con:parameter></con:parameters>
+      <con:method name="completeTask" method="POST" id="tm-0016">
         <con:settings/><con:parameters></con:parameters>
         <con:representation type="RESPONSE"><con:mediaType>application/json</con:mediaType><con:status>200 201</con:status></con:representation>
         <con:representation type="FAULT"><con:mediaType>application/problem+json</con:mediaType><con:status>401 404 422 429 500</con:status></con:representation>
@@ -70,20 +79,20 @@
       </con:method>
     </con:resource>
   </con:interface>
-  <con:testSuite id="tm-0016" name="Task Manager">
+  <con:testSuite id="tm-0018" name="Task Manager">
     <con:settings/><con:runType>SEQUENTIAL</con:runType>
-    <con:testCase id="tm-0029" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="Public" searchProperties="true">
+    <con:testCase id="tm-0031" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="Public" searchProperties="true">
       <con:settings/>
-      <con:testStep type="restrequest" name="GET /health" id="tm-0019">
+      <con:testStep type="restrequest" name="GET /health" id="tm-0021">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/health" methodName="getPublicHealth" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="GET /health" id="tm-0020" mediaType="application/json">
+          <con:restRequest name="GET /health" id="tm-0022" mediaType="application/json">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request></con:request>
             <con:originalUri>${#Project#baseUrl}/health</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0017" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0018" name="body {status: ok}"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0019" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0020" name="body {status: ok}"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j == [status: 'ok']</scriptText></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
             <con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/>
@@ -91,16 +100,16 @@ assert j == [status: 'ok']</scriptText></con:configuration></con:assertion>
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="GET /tasks sin token -&gt; 401" id="tm-0023">
+      <con:testStep type="restrequest" name="GET /tasks sin token -&gt; 401" id="tm-0025">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks" methodName="listTasks" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="GET /tasks sin token -&gt; 401" id="tm-0024" mediaType="application/json">
+          <con:restRequest name="GET /tasks sin token -&gt; 401" id="tm-0026" mediaType="application/json">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request></con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0021" name="HTTP 401"><con:configuration><codes>401</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0022" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0023" name="HTTP 401"><con:configuration><codes>401</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0024" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
 def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.type &amp;&amp; j.title &amp;&amp; j.status == 401</scriptText></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
@@ -109,16 +118,16 @@ assert j.type &amp;&amp; j.title &amp;&amp; j.status == 401</scriptText></con:co
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="GET /tasks token inválido -&gt; 401" id="tm-0027">
+      <con:testStep type="restrequest" name="GET /tasks token inválido -&gt; 401" id="tm-0029">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks" methodName="listTasks" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="GET /tasks token inválido -&gt; 401" id="tm-0028" mediaType="application/json">
+          <con:restRequest name="GET /tasks token inválido -&gt; 401" id="tm-0030" mediaType="application/json">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer not-a-jwt&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request></con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0025" name="HTTP 401"><con:configuration><codes>401</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0026" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0027" name="HTTP 401"><con:configuration><codes>401</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0028" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
 def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.type &amp;&amp; j.title &amp;&amp; j.status == 401</scriptText></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
@@ -129,18 +138,18 @@ assert j.type &amp;&amp; j.title &amp;&amp; j.status == 401</scriptText></con:co
       </con:testStep>
       <con:properties></con:properties>
     </con:testCase>
-    <con:testCase id="tm-0065" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="Tasks lifecycle" searchProperties="true">
+    <con:testCase id="tm-0071" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="Tasks lifecycle" searchProperties="true">
       <con:settings/>
-      <con:testStep type="restrequest" name="GET /me" id="tm-0032">
+      <con:testStep type="restrequest" name="GET /me" id="tm-0034">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/me" methodName="getMe" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="GET /me" id="tm-0033" mediaType="application/json">
+          <con:restRequest name="GET /me" id="tm-0035" mediaType="application/json">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request></con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/me</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0030" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0031" name="perfil con nombre y correo"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0032" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0033" name="perfil con nombre y correo"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.keySet() == ['id','name','email','picture'] as Set
 assert j.email.contains('@')</scriptText></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
@@ -149,20 +158,20 @@ assert j.email.contains('@')</scriptText></con:configuration></con:assertion>
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="POST /tasks" id="tm-0036">
+      <con:testStep type="restrequest" name="POST /tasks" id="tm-0038">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks" methodName="createTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="POST /tasks" id="tm-0037" mediaType="application/json" postQueryString="false">
+          <con:restRequest name="POST /tasks" id="tm-0039" mediaType="application/json" postQueryString="false">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;con:entry key=&quot;Content-Type&quot; value=&quot;application/json&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request>{&quot;title&quot;:&quot;SoapUI ${=System.currentTimeMillis()}&quot;,&quot;description&quot;:&quot;Creada por el proyecto SoapUI&quot;}</con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0034" name="HTTP 201"><con:configuration><codes>201</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0015" name="Task cumple el schema del OAS"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0036" name="HTTP 201"><con:configuration><codes>201</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0017" name="Task cumple el schema del OAS"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.keySet() == ['id','title','description','status','createdAt','completedAt'] as Set
 assert j.id ==~ /^[0-9A-HJKMNP-TV-Z]{26}$/
 assert j.status in ['pending','completed']</scriptText></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0035" name="pending y guarda taskId"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
+            <con:assertion type="GroovyScriptAssertion" id="tm-0037" name="pending y guarda taskId"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.status == 'pending' &amp;&amp; j.completedAt == null
 assert messageExchange.responseHeaders['Location'][0].contains(j.id)
 def tc = messageExchange.modelItem.testStep.testCase
@@ -173,20 +182,39 @@ tc.setPropertyValue('taskId', j.id)</scriptText></con:configuration></con:assert
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="GET /tasks/{id}" id="tm-0040">
+      <con:testStep type="restrequest" name="GET /tasks/stats" id="tm-0042">
+        <con:settings/>
+        <con:config service="Task Manager API" resourcePath="/api/v1/tasks/stats" methodName="getTaskStats" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="GET /tasks/stats" id="tm-0043" mediaType="application/json">
+            <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
+            <con:endpoint>${#Project#baseUrl}</con:endpoint>
+            <con:request></con:request>
+            <con:originalUri>${#Project#baseUrl}/api/v1/tasks/stats</con:originalUri>
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0040" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0041" name="total = pending + completed"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
+assert j.keySet() == ['total','pending','completed'] as Set
+assert j.total == j.pending + j.completed
+assert j.pending &gt;= 1</scriptText></con:configuration></con:assertion>
+            <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/>
+            <con:parameters></con:parameters>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:testStep type="restrequest" name="GET /tasks/{id}" id="tm-0046">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks/{id}" methodName="getTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="GET /tasks/{id}" id="tm-0041" mediaType="application/json">
+          <con:restRequest name="GET /tasks/{id}" id="tm-0047" mediaType="application/json">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request></con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks/{id}</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0038" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0015" name="Task cumple el schema del OAS"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0044" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0017" name="Task cumple el schema del OAS"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.keySet() == ['id','title','description','status','createdAt','completedAt'] as Set
 assert j.id ==~ /^[0-9A-HJKMNP-TV-Z]{26}$/
 assert j.status in ['pending','completed']</scriptText></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0039" name="es la tarea creada"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
+            <con:assertion type="GroovyScriptAssertion" id="tm-0045" name="es la tarea creada"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 def tc = messageExchange.modelItem.testStep.testCase
 assert j.id == tc.getPropertyValue('taskId')</scriptText></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
@@ -195,20 +223,20 @@ assert j.id == tc.getPropertyValue('taskId')</scriptText></con:configuration></c
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="PATCH /tasks/{id}" id="tm-0044">
+      <con:testStep type="restrequest" name="PATCH /tasks/{id}" id="tm-0050">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks/{id}" methodName="updateTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="PATCH /tasks/{id}" id="tm-0045" mediaType="application/json" postQueryString="false">
+          <con:restRequest name="PATCH /tasks/{id}" id="tm-0051" mediaType="application/json" postQueryString="false">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;con:entry key=&quot;Content-Type&quot; value=&quot;application/json&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request>{&quot;title&quot;:&quot;SoapUI editada&quot;}</con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks/{id}</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0042" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0015" name="Task cumple el schema del OAS"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0048" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0017" name="Task cumple el schema del OAS"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.keySet() == ['id','title','description','status','createdAt','completedAt'] as Set
 assert j.id ==~ /^[0-9A-HJKMNP-TV-Z]{26}$/
 assert j.status in ['pending','completed']</scriptText></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0043" name="título actualizado"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
+            <con:assertion type="GroovyScriptAssertion" id="tm-0049" name="título actualizado"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.title == 'SoapUI editada'</scriptText></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
             <con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/>
@@ -216,16 +244,16 @@ assert j.title == 'SoapUI editada'</scriptText></con:configuration></con:asserti
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="GET /tasks?limit=1" id="tm-0048">
+      <con:testStep type="restrequest" name="GET /tasks?limit=1" id="tm-0054">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks" methodName="listTasks" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="GET /tasks?limit=1" id="tm-0049" mediaType="application/json">
+          <con:restRequest name="GET /tasks?limit=1" id="tm-0055" mediaType="application/json">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request></con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0046" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0047" name="TaskList y la más reciente primero"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0052" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0053" name="TaskList y la más reciente primero"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 def tc = messageExchange.modelItem.testStep.testCase
 assert j.keySet() == ['items','nextCursor','hasMore'] as Set
 assert j.items.size() == 1
@@ -237,20 +265,20 @@ assert j.hasMore == (j.nextCursor != null)</scriptText></con:configuration></con
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="POST /tasks/{id}/complete" id="tm-0052">
+      <con:testStep type="restrequest" name="POST /tasks/{id}/complete" id="tm-0058">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks/{id}/complete" methodName="completeTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="POST /tasks/{id}/complete" id="tm-0053" mediaType="application/json">
+          <con:restRequest name="POST /tasks/{id}/complete" id="tm-0059" mediaType="application/json">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request></con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks/{id}/complete</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0050" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0015" name="Task cumple el schema del OAS"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0056" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0017" name="Task cumple el schema del OAS"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.keySet() == ['id','title','description','status','createdAt','completedAt'] as Set
 assert j.id ==~ /^[0-9A-HJKMNP-TV-Z]{26}$/
 assert j.status in ['pending','completed']</scriptText></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0051" name="completed con completedAt"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
+            <con:assertion type="GroovyScriptAssertion" id="tm-0057" name="completed con completedAt"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.status == 'completed' &amp;&amp; j.completedAt
 def tc = messageExchange.modelItem.testStep.testCase
 tc.setPropertyValue('completedAt', j.completedAt)</scriptText></con:configuration></con:assertion>
@@ -260,16 +288,16 @@ tc.setPropertyValue('completedAt', j.completedAt)</scriptText></con:configuratio
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="POST /tasks/{id}/complete (idempotente)" id="tm-0056">
+      <con:testStep type="restrequest" name="POST /tasks/{id}/complete (idempotente)" id="tm-0062">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks/{id}/complete" methodName="completeTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="POST /tasks/{id}/complete (idempotente)" id="tm-0057" mediaType="application/json">
+          <con:restRequest name="POST /tasks/{id}/complete (idempotente)" id="tm-0063" mediaType="application/json">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request></con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks/{id}/complete</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0054" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0055" name="conserva el completedAt original"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0060" name="HTTP 200"><con:configuration><codes>200</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0061" name="conserva el completedAt original"><con:configuration><scriptText>def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 def tc = messageExchange.modelItem.testStep.testCase
 assert j.completedAt == tc.getPropertyValue('completedAt')</scriptText></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
@@ -278,31 +306,31 @@ assert j.completedAt == tc.getPropertyValue('completedAt')</scriptText></con:con
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="DELETE /tasks/{id}" id="tm-0059">
+      <con:testStep type="restrequest" name="DELETE /tasks/{id}" id="tm-0065">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks/{id}" methodName="deleteTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="DELETE /tasks/{id}" id="tm-0060" mediaType="application/json">
+          <con:restRequest name="DELETE /tasks/{id}" id="tm-0066" mediaType="application/json">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request></con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks/{id}</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0058" name="HTTP 204"><con:configuration><codes>204</codes></con:configuration></con:assertion>
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0064" name="HTTP 204"><con:configuration><codes>204</codes></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
             <con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/>
             <con:parameters><entry key="id" value="${#TestCase#taskId}" xmlns="http://eviware.com/soapui/config"/></con:parameters>
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="GET /tasks/{id} tras borrar -&gt; 404" id="tm-0063">
+      <con:testStep type="restrequest" name="GET /tasks/{id} tras borrar -&gt; 404" id="tm-0069">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks/{id}" methodName="getTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="GET /tasks/{id} tras borrar -&gt; 404" id="tm-0064" mediaType="application/json">
+          <con:restRequest name="GET /tasks/{id} tras borrar -&gt; 404" id="tm-0070" mediaType="application/json">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request></con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks/{id}</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0061" name="HTTP 404"><con:configuration><codes>404</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0062" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0067" name="HTTP 404"><con:configuration><codes>404</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0068" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
 def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.type &amp;&amp; j.title &amp;&amp; j.status == 404</scriptText></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
@@ -313,18 +341,18 @@ assert j.type &amp;&amp; j.title &amp;&amp; j.status == 404</scriptText></con:co
       </con:testStep>
       <con:properties><con:property><con:name>taskId</con:name><con:value/></con:property><con:property><con:name>completedAt</con:name><con:value/></con:property></con:properties>
     </con:testCase>
-    <con:testCase id="tm-0086" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="Validation" searchProperties="true">
+    <con:testCase id="tm-0092" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="Validation" searchProperties="true">
       <con:settings/>
-      <con:testStep type="restrequest" name="POST /tasks título vacío -&gt; 422" id="tm-0068">
+      <con:testStep type="restrequest" name="POST /tasks título vacío -&gt; 422" id="tm-0074">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks" methodName="createTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="POST /tasks título vacío -&gt; 422" id="tm-0069" mediaType="application/json" postQueryString="false">
+          <con:restRequest name="POST /tasks título vacío -&gt; 422" id="tm-0075" mediaType="application/json" postQueryString="false">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;con:entry key=&quot;Content-Type&quot; value=&quot;application/json&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request>{&quot;title&quot;:&quot;   &quot;}</con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0066" name="HTTP 422"><con:configuration><codes>422</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0067" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0072" name="HTTP 422"><con:configuration><codes>422</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0073" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
 def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.type &amp;&amp; j.title &amp;&amp; j.status == 422</scriptText></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
@@ -333,16 +361,16 @@ assert j.type &amp;&amp; j.title &amp;&amp; j.status == 422</scriptText></con:co
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="POST /tasks título &gt; 120 -&gt; 422" id="tm-0072">
+      <con:testStep type="restrequest" name="POST /tasks título &gt; 120 -&gt; 422" id="tm-0078">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks" methodName="createTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="POST /tasks título &gt; 120 -&gt; 422" id="tm-0073" mediaType="application/json" postQueryString="false">
+          <con:restRequest name="POST /tasks título &gt; 120 -&gt; 422" id="tm-0079" mediaType="application/json" postQueryString="false">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;con:entry key=&quot;Content-Type&quot; value=&quot;application/json&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request>{&quot;title&quot;:&quot;xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&quot;}</con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0070" name="HTTP 422"><con:configuration><codes>422</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0071" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0076" name="HTTP 422"><con:configuration><codes>422</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0077" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
 def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.type &amp;&amp; j.title &amp;&amp; j.status == 422</scriptText></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
@@ -351,16 +379,16 @@ assert j.type &amp;&amp; j.title &amp;&amp; j.status == 422</scriptText></con:co
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="POST /tasks campo desconocido -&gt; 422" id="tm-0076">
+      <con:testStep type="restrequest" name="POST /tasks campo desconocido -&gt; 422" id="tm-0082">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks" methodName="createTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="POST /tasks campo desconocido -&gt; 422" id="tm-0077" mediaType="application/json" postQueryString="false">
+          <con:restRequest name="POST /tasks campo desconocido -&gt; 422" id="tm-0083" mediaType="application/json" postQueryString="false">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;con:entry key=&quot;Content-Type&quot; value=&quot;application/json&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request>{&quot;title&quot;:&quot;ok&quot;,&quot;status&quot;:&quot;completed&quot;}</con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0074" name="HTTP 422"><con:configuration><codes>422</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0075" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0080" name="HTTP 422"><con:configuration><codes>422</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0081" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
 def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.type &amp;&amp; j.title &amp;&amp; j.status == 422</scriptText></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
@@ -369,16 +397,16 @@ assert j.type &amp;&amp; j.title &amp;&amp; j.status == 422</scriptText></con:co
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="GET /tasks?limit=51 -&gt; 422" id="tm-0080">
+      <con:testStep type="restrequest" name="GET /tasks?limit=51 -&gt; 422" id="tm-0086">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks" methodName="listTasks" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="GET /tasks?limit=51 -&gt; 422" id="tm-0081" mediaType="application/json">
+          <con:restRequest name="GET /tasks?limit=51 -&gt; 422" id="tm-0087" mediaType="application/json">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request></con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0078" name="HTTP 422"><con:configuration><codes>422</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0079" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0084" name="HTTP 422"><con:configuration><codes>422</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0085" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
 def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.type &amp;&amp; j.title &amp;&amp; j.status == 422</scriptText></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
@@ -387,16 +415,16 @@ assert j.type &amp;&amp; j.title &amp;&amp; j.status == 422</scriptText></con:co
           </con:restRequest>
         </con:config>
       </con:testStep>
-      <con:testStep type="restrequest" name="GET /tasks/{id} id inválido -&gt; 422" id="tm-0084">
+      <con:testStep type="restrequest" name="GET /tasks/{id} id inválido -&gt; 422" id="tm-0090">
         <con:settings/>
         <con:config service="Task Manager API" resourcePath="/api/v1/tasks/{id}" methodName="getTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-          <con:restRequest name="GET /tasks/{id} id inválido -&gt; 422" id="tm-0085" mediaType="application/json">
+          <con:restRequest name="GET /tasks/{id} id inválido -&gt; 422" id="tm-0091" mediaType="application/json">
             <con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con=&quot;http://eviware.com/soapui/config&quot;&gt;&lt;con:entry key=&quot;Authorization&quot; value=&quot;Bearer ${#Project#token}&quot;/&gt;&lt;/xml-fragment&gt;</con:setting></con:settings>
             <con:endpoint>${#Project#baseUrl}</con:endpoint>
             <con:request></con:request>
             <con:originalUri>${#Project#baseUrl}/api/v1/tasks/{id}</con:originalUri>
-            <con:assertion type="Valid HTTP Status Codes" id="tm-0082" name="HTTP 422"><con:configuration><codes>422</codes></con:configuration></con:assertion>
-            <con:assertion type="GroovyScriptAssertion" id="tm-0083" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
+            <con:assertion type="Valid HTTP Status Codes" id="tm-0088" name="HTTP 422"><con:configuration><codes>422</codes></con:configuration></con:assertion>
+            <con:assertion type="GroovyScriptAssertion" id="tm-0089" name="problem+json (RFC 9457)"><con:configuration><scriptText>assert messageExchange.responseHeaders['Content-Type'][0].contains('application/problem+json')
 def j = new groovy.json.JsonSlurper().parseText(messageExchange.responseContent)
 assert j.type &amp;&amp; j.title &amp;&amp; j.status == 422</scriptText></con:configuration></con:assertion>
             <con:credentials><con:authType>No Authorization</con:authType></con:credentials>

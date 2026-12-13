@@ -9,6 +9,7 @@ import type {
   Task,
   TaskApi,
   TaskList,
+  TaskStats,
   UserIdentity,
 } from "../types.js";
 
@@ -53,6 +54,10 @@ export class GoTaskClient implements TaskApi {
 
   async remove(user: UserIdentity, id: string): Promise<void> {
     await this.call<void>(user, "DELETE", `/api/v1/tasks/${encodeURIComponent(id)}`);
+  }
+
+  async stats(user: UserIdentity): Promise<TaskStats> {
+    return this.call<TaskStats>(user, "GET", "/api/v1/tasks/stats");
   }
 
   private async serviceHeaders(): Promise<Record<string, string>> {
