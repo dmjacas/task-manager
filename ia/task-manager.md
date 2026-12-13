@@ -6,88 +6,93 @@
 
 ---
 
-## Estado actual (13-dic-26, 15:39)
+## Estado actual (13-dic-26, 15:53)
 
 ### Resumen
-El código está completo y desplegado. El gateway y el servicio Go corren en Cloud Run y el front está publicado en Firebase Hosting. Las 7 stories de BMad están en *Review*, cada una con su Dev Agent Record.
+El código está completo y desplegado. Go y el gateway corren en Cloud Run con validación de identidad interna, el front está en Firebase Hosting, y Firestore tiene las reglas y el índice READY. El login con Google está habilitado (1 usuario registrado). El último commit (`9e61343`) está en `origin/master`.
 
-Lo que más puntos arriesga ahora es la **entrega**: la estructura de la raíz (peso 5), el `readme.md`, la evidencia de SDD y OAS en `ia/prompts/` y los exports de Postman y SoapUI. Hay además un **bloqueante de despliegue**: `deploy.sh` no define las variables de auth interna que el servicio Go ahora exige.
+Lo que más puntos arriesga ahora es la **entrega**:
+- el repo de GitHub **no es público** (la API responde 404 sin autenticar);
+- `ia/skills/` e `ia/mcp/` están vacías;
+- faltan el video, `ia/log.md` y los exports de Postman/SoapUI;
+- falta la prueba real de la UI en producción.
 
 ### Verificación ejecutada
 
 | Capa | Comando | Resultado |
 |---|---|---|
 | Servicio Go | `gofmt`, `go vet`, `go test ./...` | ✅ 29 tests de primer nivel; contrato del repositorio en memoria y en el emulador |
-| Firestore (emulador) | `scripts-db/setup.sh --emulator --check` | ✅ 24/24; seed idempotente (38 documentos tras dos ejecuciones) |
-| Gateway | `tsc` + `npx vitest run` | ✅ 32/32 |
+| Firestore (emulador) | `scripts-db/setup.sh --emulator --check` | ✅ 24/24; seed idempotente |
+| Firestore (prod) | `scripts-db/setup.sh --prod` | ✅ Reglas iguales a las del repo e índice `tasks` READY. Seed omitido (requiere `--uid`) |
+| Gateway | `tsc` + `npx vitest run` | ✅ 33/33 (incluye `/health`) |
 | Front | `npx vitest run` / `tsc --noEmit` / `next build` | ✅ 30/30; export estático de `/`, `/login` y `/tasks` |
 | E2E local (API) | `ia/tools/e2e-local.sh` | ✅ 20/20 |
-| OAS | `spectral lint oas/openapi.yaml` | ✅ 0 errores, 0 warnings (15:50) |
-| Producción | `curl` | ✅ gateway `/api/v1/tasks` sin token → 401; Hosting `/login` → 200. ⚠️ `/healthz` y `/api/v1/healthz` → 404 |
+| OAS | `spectral lint oas/openapi.yaml` | ✅ 0 errores, 0 warnings |
+| Producción | `curl` / `gcloud run services describe` | ✅ `/api/v1/tasks` sin token, con `local-dev-token` o con un token falso → 401 problem+json. ✅ Go directo → 403. ✅ CORS solo para `web.app`. ✅ Hosting → 200. ⚠️ `/health` → 404 del gateway: la revisión `00002-6zc` se construyó antes del cambio |
 
 ### Estado por requisito
 
 | # | Requisito (peso) | Estado | Evidencia o pendiente |
 |---|---|---|---|
-| F1 | Google SSO (4) | 🟡 | Código listo y desplegado. Falta probar el login real en Hosting (dominio autorizado) |
-| F2 | Header nombre + correo (4) | 🟢 | `AppHeader.tsx` + `GET /api/v1/me` (caché con TTL y tope de 1000 entradas) |
-| F3 | Scroll con paginador back (5) | 🟢 | Cursor keyset en Go; tests de página exacta y de estabilidad al insertar entre páginas |
+| F1 | Google SSO (4) | 🟡 | Proveedor habilitado y 1 usuario registrado. Falta la prueba en el navegador (login → `/tasks` con datos) |
+| F2 | Header nombre + correo (4) | 🟢 | `AppHeader.tsx` (perfil de Firebase) |
+| F3 | Scroll con paginador back (5) | 🟢 | Cursor keyset en Go; tests de página exacta y de estabilidad. En prod falta probar 3 páginas con un token real |
 | F4 | Listar / crear / completar / eliminar (5) | 🟢 | `tasks/page.tsx` + endpoints |
 | F5 | Tachado (4) | 🟢 | `TaskItem.tsx` con `line-through` |
 | F6 | Campos y formato de fecha (5) | 🟢 | `date-strategy.ts` + test |
-| F7 | Id del sistema (4) | 🟢 | ULID en Go; test de la forma exacta de `Task` |
-| N1 | BMad ≥2 agentes (5) | 🟡 | `ia/bmad/` (PRD, arquitectura, 7 stories en Review) + `ia/agents/` (pm, architect, sm, dev, qa) + `ia/prompts/bmad-agentes.md`. **Las stories no tienen commit** |
-| N2 | SDD front (5) | 🟢 | `ia/sdd/` v2 alineado con el código, con una tabla de cambios v1→v2; prompts en `ia/prompts/sdd-frontend.md`. Falta T14 (UI en el navegador contra producción) |
+| F7 | Id del sistema (4) | 🟢 | ULID en Go |
+| N1 | BMad ≥2 agentes (5) | 🟢 | `ia/bmad/` (PRD, arquitectura, 7 stories en Review, con commit) + `ia/agents/` (5 agentes) + `ia/prompts/bmad-agentes.md` |
+| N2 | SDD front (5) | 🟢 | `ia/sdd/` v2 + `ia/prompts/sdd-frontend.md`. Falta T14 (UI contra producción) |
 | N3 | Tailwind + font-awesome (3) | 🟢 | Tailwind 3 + FA 7 |
-| N4 | OAS VibeCoding (5) | 🟢 | `oas/openapi.yaml` sin warnings; prompts en `ia/prompts/oas-vibecoding.md` |
-| N5 | Back en Cloud Run (4) | 🟢 ⚠️ | `task-manager-gateway` y `task-manager-go` corriendo. **El próximo deploy falla** si `deploy.sh` no añade `INTERNAL_AUTH_AUDIENCE` e `INTERNAL_AUTH_ALLOWED_EMAILS` al servicio Go |
-| N6 | Front en Firebase Hosting (4) | 🟢 | `firebase.json` + sitio `dotted-wind-332118` publicado |
-| N7 | Firestore + scripts (4) | 🟡 | Probado en el emulador. Falta `setup.sh --prod` y comprobar que el índice esté READY |
+| N4 | OAS VibeCoding (5) | 🟢 | `oas/openapi.yaml` sin warnings + `ia/prompts/oas-vibecoding.md` |
+| N5 | Back en Cloud Run (4) | 🟢 | `task-manager-go-00003-7tn` (`INTERNAL_AUTH_*`), `task-manager-gateway-00002-6zc` (`TRUST_PROXY=1`) |
+| N6 | Front en Firebase Hosting (4) | 🟢 | Sitio `dotted-wind-332118` |
+| N7 | Firestore + scripts (4) | 🟢 | `setup.sh --emulator` y `--prod`; índice READY |
 | N8 | GraphQL + tests (2) | 🟡 | Tests en las 3 capas + E2E; GraphQL no implementado |
-| N9 | 2 patrones por capa (4) | 🟢 | `// PATTERN:` en el código + `sources/docs/patterns.md` |
+| N9 | 2 patrones por capa (4) | 🟢 | `// PATTERN:` + `sources/docs/patterns.md` |
 | E1 | SoapUI / Postman (2) | 🔴 | No hay exports en `oas/` |
-| E4 | `readme.md` (2) | 🔴 | No existe |
-| E8 | Estructura de entrega (5) | 🟡 | Raíz ordenada (13-dic, 15:45): `deploy/` → `sources/deploy/`, plan → `ia/task-manager.md`, PDF fuera del repo (`.gitignore`), `firestore-debug.log` borrado. En la raíz quedan `firebase.json` y `.firebaserc`, justificados en `readme.md`. Faltan `video/README.md` e `ia/log.md` |
-| — | Git / repo público | 🟡 | Último commit `b257197` (15:30). Sin commit: las 7 stories y la bitácora. Falta confirmar que el repo es público |
+| E2 | Video (estructura `/video`) | 🔴 | `video/` vacío |
+| E3 | `/ia` completo (5, parte de E8) | 🔴 | `ia/skills/` e `ia/mcp/` vacías; falta `ia/log.md` (inicio, fin y pausas) |
+| E4 | `readme.md` (2) | 🟢 | Arquitectura, setup, tests, seguridad y URLs; ya documenta `/health` |
+| E8 | Estructura de entrega (5) | 🟡 | Raíz ordenada: `sources/deploy/`, `ia/task-manager.md`, PDF fuera de git, Firebase justificado en la raíz. Faltan los contenidos de E2 y E3 |
+| — | Git / repo público | 🔴 | `9e61343` en `origin/master`, pero el repo `dmjacas/task-manager` **no es público**. Sin commit: plan, bitácora y `readme.md` |
 
 ### Desviaciones respecto al plan (aceptadas)
 - **Tailwind 3**, no 4, con `tailwind.config.ts`.
 - **El gateway incluye:**
   - validación contra el OAS (Ajv);
-  - rate limit por `uid`, o por IP real cuando la petición da 401, con `TRUST_PROXY`;
+  - rate limit por `uid`, o por IP cuando la petición da 401, con `TRUST_PROXY`;
   - `AUTH_MODE=dev`, que se bloquea en producción;
   - `GET` / `PATCH /tasks/{id}`;
-  - propagación de `X-Request-Id` a Go.
-- **El servicio Go** valida el token del gateway (audience + allowlist de emails) y en producción sale si falta la configuración.
+  - `X-Request-Id`.
+- **El servicio Go** valida el token del gateway (audience + allowlist) y en producción no arranca si falta la configuración.
 - **Front:** TanStack Query en `tasks/page.tsx`, store observable para toasts y estado *busy*, y `NEXT_PUBLIC_DEV_TOKEN` solo en local.
-- **Firebase:** `firebase.json` y `.firebaserc` se quedan en la raíz porque la CLI de Firebase los busca ahí; moverlos exigiría `--config` en el deploy, en `setup.sh` y en los emuladores. Está justificado en `readme.md`.
-- **Proyecto GCP:** `dotted-wind-332118`, región `southamerica-east1`.
+- **Firebase:** `firebase.json` y `.firebaserc` en la raíz porque la CLI de Firebase los busca ahí.
+- **Health:** el front end de Cloud Run reserva las rutas terminadas en `z`, así que `GET /healthz` en `*.run.app` recibe un 404 de Google. La sonda pública es `/health`; `/healthz` queda para uso local.
+- **Proyecto GCP:** `dotted-wind-332118` (compartido con otros servicios), región `southamerica-east1`.
+
+### Hecho hoy
+- ✅ Paso 1: `deploy.sh` con `INTERNAL_AUTH_*` y `TRUST_PROXY`, y redespliegue (15:49).
+- ✅ Paso 3: estructura de la raíz.
+- ✅ Paso 4: SDD v2, prompts SDD/OAS y descripciones del OAS.
+- 🟡 Paso 5: `setup.sh --prod`, smoke test sin usuario y diagnóstico de `/healthz`. Falta lo que requiere un usuario real.
 
 ### Próximos pasos, en orden de puntos en juego
-1. **Desbloquear el deploy:** añadir en `deploy.sh`, para `task-manager-go`:
-   - `INTERNAL_AUTH_AUDIENCE=${GO_URL}`
-   - `INTERNAL_AUTH_ALLOWED_EMAILS=task-manager-gateway@${PROJECT_ID}.iam.gserviceaccount.com`
-
-   Para el gateway, `TRUST_PROXY=1`. Después, redesplegar.
-2. **Commit + push** de las stories y la bitácora; confirmar que el repo es público.
-3. ~~**Estructura de la raíz (peso 5)**~~ ✅ (15:45): `deploy/` → `sources/deploy/` (con `ROOT_DIR` y la ruta de Cloud Build corregidos en `deploy.sh`), `task-manager.md` → `ia/`, PDF fuera de git, `firestore-debug.log` borrado y Firebase justificado en la raíz.
-4. ~~**SDD y OAS (pesos 5+5)**~~ ✅ (15:50): `ia/sdd/` v2, `vitest.config.mts` borrado (front 30/30), `ia/prompts/sdd-frontend.md` y `oas-vibecoding.md`, y 6 `description` nuevas en el OAS (Spectral limpio, gateway 32/32).
-5. **Producción** 🟡 (15:55):
-   - ✅ `setup.sh --prod` ejecutado: reglas iguales a las del repo, índice `tasks` READY. Seed omitido (requiere `--uid`).
-   - ✅ Smoke test sin usuario:
-     - `/api/v1/tasks` sin token, con `local-dev-token` o con un token falso → 401 problem+json;
-     - Go directo → 403 (privado);
-     - CORS solo para `web.app`;
-     - Hosting `/`, `/login` y `/tasks` → 200;
-     - proveedor Google habilitado y 1 usuario registrado.
-   - ✅ `/healthz` 404: lo devuelve el GFE de Cloud Run, que reserva las rutas terminadas en `z` (`/livez` y `/readyz` sí llegan al gateway). Se añadió `GET /health` en el gateway (+ test, 33/33) y en el OAS; `/healthz` queda para uso local.
-   - ⏳ Redesplegar (`sources/deploy/deploy.sh`, que ya tiene `INTERNAL_AUTH_*` y `TRUST_PROXY`) para publicar `/health` y el Go nuevo.
-   - ⏳ Con un ID token real: `GATEWAY=<url> TOKEN=<token> ia/tools/e2e-local.sh` (crea 25 tareas: 3 páginas) y prueba de la UI.
-6. **Postman y SoapUI** generados desde el OAS, guardados en `oas/` y ejecutados contra producción en video.
-7. Prueba de la UI en el navegador.
-8. `readme.md`, `video/README.md` e `ia/log.md` (horas de inicio y fin, pausas).
-9. GraphQL, solo si sobra tiempo.
-10. Zip de la entrega y correo de finalización.
+1. **Hacer público el repo** en GitHub (Settings → General → Change visibility). Hacer commit y push del plan, la bitácora y `readme.md`.
+2. **Completar `/ia` (peso 5):**
+   - `ia/skills/`: las skills usadas (`accessibility` y `react-best-practices` de `sources/frontend/.agents/skills`, y las de BMad), o un README que las enlace;
+   - `ia/mcp/`: los servers MCP usados, con su configuración sin secretos y un README;
+   - `ia/tools/`: un README (Spectral, BMad CLI, Firebase CLI, gcloud, `e2e-local.sh`);
+   - `ia/log.md`: horas de inicio y fin y pausas.
+3. **Redesplegar solo el gateway** para publicar `/health` y comprobar `curl …/health` → 200.
+4. **Prueba con un usuario real:**
+   - login en Hosting;
+   - `GATEWAY=<url> TOKEN=<ID token> ia/tools/e2e-local.sh`, que crea 25 tareas: 3 páginas;
+   - recorrer la UI (crear, completar, eliminar, scroll) y cerrar T14 y la story 3.2.
+5. **Postman y SoapUI** generados desde el OAS, guardados en `oas/` y ejecutados contra producción.
+6. **Video:** grabación del proceso + `video/README.md` con un índice por minuto (BMad, SDD, OAS).
+7. GraphQL, solo si sobra tiempo (peso 2).
+8. Zip de la entrega y correo de finalización.
 
 ### Riesgo operativo detectado
 Dos sesiones de agente editaron `sources/frontend` al mismo tiempo y se sobrescribieron archivos. **A partir de ahora, un solo agente por carpeta.**

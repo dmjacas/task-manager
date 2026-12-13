@@ -31,12 +31,15 @@ Los prompts se copian textualmente. Las horas son de Ecuador (UTC-5) y salen de 
 | 22 | — | Seguridad y secretos |
 | 23 | — | Actualización de la bitácora |
 | 24 | — | Documentación (`readme.md`) |
+| 25 | — | Despliegue Cloud Run |
 | 24 | 15:31 | Seguimiento del plan |
 | 25 | 15:39 | Seguimiento del plan |
 | 26 | 15:41 | Seguimiento del plan |
-| 27 | 15:45 | Estructura de entrega (E8) |
-| 28 | 15:50 | SDD y OAS (N2, N4) |
-| 29 | 15:55 | Producción (story 3.2) |
+| 27 | ~15:43 | Estructura de entrega (E8) |
+| 28 | ~15:46 | SDD y OAS (N2, N4) |
+| 29 | ~15:49 | Producción (story 3.2) |
+| 30 | 15:53 | Seguimiento del plan |
+| 31 | — | Evidencia IA (`ia/prompts`) |
 
 ---
 
@@ -350,6 +353,16 @@ están disponibles para todos los mensajes; se omiten para no inventarlas.
 
 **Resultado:** se creó `readme.md` en la raíz con descripción del proyecto, arquitectura, URLs desplegadas, configuración pendiente de Google OAuth, pasos locales, pruebas, despliegue y prácticas de seguridad. Se documentó que el script de despliegue debe alinearse con la autenticación interna exigida actualmente por el servicio Go.
 
+## 25. Desbloquear y volver a desplegar Cloud Run
+
+**Prompt**
+> Desbloquear el deploy 🔴: deploy.sh todavía no tiene las variables de entorno nuevas.
+> - Para task-manager-go faltan INTERNAL_AUTH_AUDIENCE=${GO_URL} e INTERNAL_AUTH_ALLOWED_EMAILS=task-manager-gateway@${PROJECT_ID}.iam.gserviceaccount.com.
+> - Para el gateway falta TRUST_PROXY=1.
+> - Después hay que volver a desplegar.
+
+**Resultado:** `sources/deploy/deploy.sh` ahora configura las variables de autenticación interna para Go y `TRUST_PROXY=1` para el gateway. Se construyeron las imágenes y se desplegaron Cloud Run: Go quedó en `task-manager-go-00003-7tn`, gateway en `task-manager-gateway-00002-6zc`. Verificación: gateway responde `401 application/problem+json` sin token; ambas revisiones están listas y sus variables están configuradas. También se actualizó `ia/task-manager.md` y este README. No se desplegó de nuevo el frontend porque no tuvo cambios.
+
 ## 24. Análisis de pendientes
 
 **Prompt**
@@ -417,3 +430,23 @@ También se marcaron en el checklist §9 los ítems ya cumplidos.
 - **`/healthz` 404:** la causa es que el front end de Cloud Run reserva las rutas terminadas en `z` (`/livez` y `/readyz` sí llegan al gateway). Se añadió `GET /health` al gateway, con su test (33/33), y al OAS (Spectral limpio). Se actualizaron `readme.md` y `sources/deploy/README.md`.
 - **Firebase Auth:** el proveedor Google ya está habilitado y hay 1 usuario registrado.
 - **Pendiente:** el redespliegue y la E2E con un ID token real, que requieren al usuario.
+
+## 30. Actualizar el plan y listar pendientes
+
+**Prompt**
+> actualiza el plan y lista pendientes
+
+**Resultado:** se reescribió "Estado actual" en `ia/task-manager.md` con la foto de las 15:53.
+- **Hallazgos nuevos:**
+  - otra sesión hizo commit y push (`9e61343`) y redesplegó a las 15:49 con `INTERNAL_AUTH_*` y `TRUST_PROXY`, pero la revisión del gateway no incluye `/health`;
+  - el repo de GitHub no es público;
+  - `ia/skills/` e `ia/mcp/` están vacías.
+- **Cambios de estado:** N1 y N7 pasaron a 🟢 y se agregaron E2 (video) y E3 (`/ia`) como 🔴.
+- **Corrección:** las horas de las entradas 27–29 de esta bitácora estaban estimadas por encima de la real; se corrigieron con las marcas de las corridas de tests (15:44 y 15:48).
+
+## 31. Actualizar la bitácora
+
+**Prompt**
+> actualiza la vitacora
+
+**Resultado:** se agregó esta entrada al final de la bitácora. Se usó el siguiente número disponible y se dejó la hora sin especificar.
