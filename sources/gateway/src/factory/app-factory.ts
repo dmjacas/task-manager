@@ -74,7 +74,7 @@ export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInsta
   });
 
   // Not global: the limiter runs inside the protected scope after auth (below).
-  // /healthz stays unlimited for Cloud Run probes.
+  // /health and /healthz stay unlimited for probes.
   await app.register(rateLimit, {
     global: false,
     max: config.rateLimitMax,
@@ -95,7 +95,12 @@ export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInsta
       : new FirebaseTokenVerifier(config.firebaseProjectId));
   const service = deps.taskService ?? new TaskFacade(new GoTaskClient(config));
 
-  app.get("/healthz", async () => ({ status: "ok" }));
+  // Cloud Run's front end reserves paths ending in "z": a public GET /healthz on
+  // *.run.app answers Google's own 404 and never reaches the container. /health
+  // is the public probe; /healthz is kept for local runs and container probes.
+  const health = async () => ({ status: "ok" });
+  app.get("/health", health);
+  app.get("/healthz", health);
 
   app.setNotFoundHandler((request, reply) => {
     const problem = ApiProblem.notFound(`Route ${request.method} ${request.url} not found`, request.url);

@@ -21,7 +21,22 @@ Los prompts se copian textualmente. Las horas son de Ecuador (UTC-5) y salen de 
 | 12 | ~15:09 | Fase 5 (Java instalado) |
 | 13 | 15:11 | Evidencia IA (`ia/prompts`) |
 | 14 | ~15:13 | Seguimiento del plan |
+| 15 | — | Evidencia IA (`ia/prompts`) |
+| 16 | — | Seguimiento del plan |
+| 17 | — | Artefactos de despliegue |
+| 18 | — | Despliegue |
+| 19 | — | Diagnóstico de Google SSO |
+| 20 | — | Configuración de Google SSO |
+| 21 | — | Configuración de Google SSO |
+| 22 | — | Seguridad y secretos |
+| 23 | — | Actualización de la bitácora |
+| 24 | — | Documentación (`readme.md`) |
 | 24 | 15:31 | Seguimiento del plan |
+| 25 | 15:39 | Seguimiento del plan |
+| 26 | 15:41 | Seguimiento del plan |
+| 27 | 15:45 | Estructura de entrega (E8) |
+| 28 | 15:50 | SDD y OAS (N2, N4) |
+| 29 | 15:55 | Producción (story 3.2) |
 
 ---
 
@@ -328,9 +343,77 @@ están disponibles para todos los mensajes; se omiten para no inventarlas.
 
 **Resultado:** se añadieron a esta bitácora los prompts de la sesión de despliegue y un resumen de cada resultado.
 
+## 24. Crear el README del repositorio
+
+**Prompt**
+> crea el readme del repositorio
+
+**Resultado:** se creó `readme.md` en la raíz con descripción del proyecto, arquitectura, URLs desplegadas, configuración pendiente de Google OAuth, pasos locales, pruebas, despliegue y prácticas de seguridad. Se documentó que el script de despliegue debe alinearse con la autenticación interna exigida actualmente por el servicio Go.
+
 ## 24. Análisis de pendientes
 
 **Prompt**
 > analiza que queda pendiente ?
 
 **Resultado:** el agente cruzó el checklist de `task-manager.md` (§3 y §9) con el estado real del repositorio, Cloud Run y Hosting, y con el informe del agente Dev de BMad. Pendientes encontrados: hacer commit de las stories; añadir las variables `INTERNAL_AUTH_*` en `deploy.sh` antes de volver a desplegar; mover `deploy/` a `sources/`; crear `readme.md`, `video/README.md` e `ia/log.md`; exportar las colecciones Postman y SoapUI; actualizar `ia/sdd/` y guardar los prompts de SDD y OAS; correr `setup.sh --prod`; GraphQL es opcional.
+
+## 25. Actualizar el plan
+
+**Prompt**
+> actualiza el plan
+
+**Resultado:** se reescribió la sección "Estado actual" de `task-manager.md` con la foto de las 15:39:
+- verificación actualizada: Go, gateway 32/32, front 30/30, E2E 20/20, emulador 24/24 y la comprobación en producción;
+- estado por requisito: BMad, Cloud Run y Hosting pasan a hechos o casi hechos;
+- nuevas desviaciones aceptadas;
+- 10 próximos pasos, empezando por el bloqueante de las variables `INTERNAL_AUTH_*` en `deploy.sh`.
+
+También se marcaron en el checklist §9 los ítems ya cumplidos.
+
+## 26. Listar pasos pendientes
+
+**Prompt**
+> lista pasos pendientes
+
+**Resultado:** se listaron los 10 próximos pasos de `task-manager.md`, verificados contra el repositorio. Las stories ya estaban commiteadas (`2edf23a`); faltaba commitear el plan y la bitácora. `deploy.sh` seguía sin las variables `INTERNAL_AUTH_*` ni `TRUST_PROXY`, y no existían `readme.md`, `ia/log.md` ni `video/README.md`.
+
+## 27. Ordenar la raíz del repositorio
+
+**Prompt**
+> implementa paso 3
+
+**Resultado:** la raíz quedó con la estructura que pide el examen.
+- Se movió `deploy/` a `sources/deploy/` con `git mv`. En `deploy.sh` se corrigieron `ROOT_DIR` (ahora `../..`) y la ruta de `cloudbuild-gateway.yaml`.
+- Se movió `task-manager.md` a `ia/task-manager.md`.
+- El PDF del examen salió del índice de git (sigue en local y está en `.gitignore`). Se borró `firestore-debug.log`, que ya estaba ignorado.
+- `firebase.json` y `.firebaserc` se quedan en la raíz porque la CLI de Firebase los busca ahí. La decisión quedó justificada en `readme.md` y en `sources/deploy/README.md`.
+- Se actualizaron las rutas en `readme.md`, `sources/deploy/README.md`, el Dockerfile del gateway, `ia/agents/pm.md`, `ia/bmad/prd.md` e `ia/bmad/architecture.md`.
+- Las stories y los prompts no se tocaron porque son registros históricos.
+
+## 28. SDD y OAS al día
+
+**Prompt**
+> paso 4
+
+**Resultado:**
+- **SDD:** `ia/sdd/` pasó a la v2, alineada con el código real. `spec.md`, `plan.md` y `tasks.md` tienen tablas de cambios respecto a la v1: sin `lib/config.ts`, sin `use-tasks.ts`, sin modo demo, con store Observer y Toast, FE-2 sin `/me` y FE-6 sin confirmación. La constitución pasó a Tailwind 3 y a la regla real de configuración. Se marcó como pendiente T14 (UI en el navegador contra producción).
+- **Vitest:** se borró el `vitest.config.mts` duplicado y el front sigue en 30/30.
+- **OAS:** se añadieron `description` a `getHealth`, `getMe`, `getTask`, `updateTask`, `deleteTask` y `completeTask`, redactadas a partir del código. Spectral quedó sin errores ni warnings y el gateway sigue en 32/32.
+- **Prompts:** nuevos `ia/prompts/sdd-frontend.md` e `ia/prompts/oas-vibecoding.md`, con los prompts textuales tomados de las bitácoras. El texto detallado con el que se generó el OAS inicial no quedó registrado; se cita el prompt del usuario y el plan de entrada.
+
+## 29. Verificación en producción
+
+**Prompt**
+> implementa paso 5
+
+**Resultado:**
+- **Antes de desplegar:** el proyecto GCP aloja otros servicios, así que el agente comparó primero las reglas desplegadas con las del repo. Eran iguales y el índice ya estaba READY.
+- **`setup.sh --prod`:** ejecutado sin cambios efectivos. El seed se omitió porque requiere un uid.
+- **Smoke test:**
+  - sin token, con `local-dev-token` y con un token falso → 401 problem+json;
+  - Go directo → 403;
+  - CORS restringido a `web.app`;
+  - Hosting → 200.
+- **`/healthz` 404:** la causa es que el front end de Cloud Run reserva las rutas terminadas en `z` (`/livez` y `/readyz` sí llegan al gateway). Se añadió `GET /health` al gateway, con su test (33/33), y al OAS (Spectral limpio). Se actualizaron `readme.md` y `sources/deploy/README.md`.
+- **Firebase Auth:** el proveedor Google ya está habilitado y hay 1 usuario registrado.
+- **Pendiente:** el redespliegue y la E2E con un ID token real, que requieren al usuario.

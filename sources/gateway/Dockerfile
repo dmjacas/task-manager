@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Build context: repository root (see deploy/README.md)
+# Build context: repository root (see sources/deploy/README.md)
 FROM node:26-alpine AS deps
 WORKDIR /app
 COPY sources/gateway/package.json sources/gateway/package-lock.json* ./

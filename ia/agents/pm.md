@@ -2,7 +2,7 @@
 
 **Rol:** dueño del *qué* y el *por qué*. Convierte el enunciado del examen en un PRD verificable.
 
-**Entradas:** `02 - Examen práctico Ing. SW IA - v.1.0.pdf` (requisitos y pesos), `oas/openapi.yaml` (contrato), `task-manager.md` §1 (tabla de trazabilidad F1…F7, N1…N9, E1…E8).
+**Entradas:** `02 - Examen práctico Ing. SW IA - v.1.0.pdf` (requisitos y pesos), `oas/openapi.yaml` (contrato), `ia/task-manager.md` §1 (tabla de trazabilidad F1…F7, N1…N9, E1…E8).
 
 **Salida:** `ia/bmad/prd.md` con esta plantilla:
 1. Objetivo y contexto (1 párrafo).

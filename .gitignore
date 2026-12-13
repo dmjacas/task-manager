@@ -42,3 +42,6 @@ task-manager.zip
 
 # Go
 sources/service-go/coverage.out
+
+# Enunciado del examen (solo local, no forma parte de la entrega)
+02 - Examen*.pdf

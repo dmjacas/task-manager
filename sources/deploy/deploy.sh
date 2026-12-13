@@ -4,7 +4,7 @@ set -Eeuo pipefail
 # Builds and deploys Go + gateway to Cloud Run, then the static Next export
 # and Firestore rules/indexes to Firebase. This script creates cloud resources.
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null)}"
 REGION="${REGION:-$(gcloud config get-value run/region 2>/dev/null)}"
 FIRESTORE_LOCATION="${FIRESTORE_LOCATION:-$REGION}"
@@ -100,9 +100,18 @@ gcloud builds submit "${ROOT_DIR}/sources/service-go" \
   --tag="${IMAGE_BASE}/${GO_SERVICE}:latest" \
   --project="$PROJECT_ID"
 gcloud builds submit "$ROOT_DIR" \
-  --config="${ROOT_DIR}/deploy/cloudbuild-gateway.yaml" \
+  --config="${ROOT_DIR}/sources/deploy/cloudbuild-gateway.yaml" \
   --substitutions="_IMAGE=${IMAGE_BASE}/${GATEWAY_SERVICE}:latest" \
   --project="$PROJECT_ID"
+
+GO_URL="$(gcloud run services describe "$GO_SERVICE" \
+  --region="$REGION" --project="$PROJECT_ID" \
+  --format='value(status.url)' 2>/dev/null || true)"
+if [[ -z "$GO_URL" ]]; then
+  echo "No existe todavía el servicio Go para resolver INTERNAL_AUTH_AUDIENCE." >&2
+  echo "Crea primero el servicio y vuelve a ejecutar este script." >&2
+  exit 1
+fi
 
 echo "Desplegando servicio Go privado..."
 gcloud run deploy "$GO_SERVICE" \
@@ -111,15 +120,7 @@ gcloud run deploy "$GO_SERVICE" \
   --project="$PROJECT_ID" \
   --service-account="$GO_RUNTIME_SA" \
   --no-allow-unauthenticated \
-  --set-env-vars="FIRESTORE_PROJECT_ID=${PROJECT_ID},LOG_LEVEL=info"
-
-GO_URL="$(gcloud run services describe "$GO_SERVICE" \
-  --region="$REGION" --project="$PROJECT_ID" \
-  --format='value(status.url)')"
-if [[ -z "$GO_URL" ]]; then
-  echo "No se pudo obtener la URL del servicio Go." >&2
-  exit 1
-fi
+  --set-env-vars="^~^FIRESTORE_PROJECT_ID=${PROJECT_ID}~LOG_LEVEL=info~INTERNAL_AUTH_AUDIENCE=${GO_URL}~INTERNAL_AUTH_ALLOWED_EMAILS=${GATEWAY_RUNTIME_SA}"
 
 echo "Desplegando gateway público..."
 gcloud run deploy "$GATEWAY_SERVICE" \
@@ -128,7 +129,7 @@ gcloud run deploy "$GATEWAY_SERVICE" \
   --project="$PROJECT_ID" \
   --service-account="$GATEWAY_RUNTIME_SA" \
   --allow-unauthenticated \
-  --set-env-vars="^@^NODE_ENV=production@FIREBASE_PROJECT_ID=${PROJECT_ID}@GO_SERVICE_URL=${GO_URL}@GO_SERVICE_AUDIENCE=${GO_URL}@AUTH_MODE=firebase@FRONTEND_ORIGINS=https://${FRONTEND_SITE}.web.app,https://${FRONTEND_SITE}.firebaseapp.com@LOG_LEVEL=info"
+  --set-env-vars="^@^NODE_ENV=production@FIREBASE_PROJECT_ID=${PROJECT_ID}@GO_SERVICE_URL=${GO_URL}@GO_SERVICE_AUDIENCE=${GO_URL}@AUTH_MODE=firebase@TRUST_PROXY=1@FRONTEND_ORIGINS=https://${FRONTEND_SITE}.web.app,https://${FRONTEND_SITE}.firebaseapp.com@LOG_LEVEL=info"
 
 gcloud run services add-iam-policy-binding "$GO_SERVICE" \
   --region="$REGION" \

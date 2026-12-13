@@ -1,8 +1,8 @@
 # Arquitectura del back-end — Task Manager
 
 > Agente: **Architect (BMad)** · definición en `ia/agents/architect.md`.
-> Entradas: `oas/openapi.yaml`, `sources/service-go/`, `sources/gateway/`, `scripts-db/`, Dockerfiles, `firebase.json`, `deploy/`, `ia/tools/e2e-local.sh`.
-> El PRD (`ia/bmad/prd.md`) se escribía en paralelo y aún no existía cuando se redactó este documento, así que los requisitos se citan con los ids de `task-manager.md` §1 (F1…F7, N1…N9, E1…E8).
+> Entradas: `oas/openapi.yaml`, `sources/service-go/`, `sources/gateway/`, `scripts-db/`, Dockerfiles, `firebase.json`, `sources/deploy/`, `ia/tools/e2e-local.sh`.
+> El PRD (`ia/bmad/prd.md`) se escribía en paralelo y aún no existía cuando se redactó este documento, así que los requisitos se citan con los ids de `ia/task-manager.md` §1 (F1…F7, N1…N9, E1…E8).
 > Todas las referencias `archivo:línea` se verificaron con lectura o `grep` sobre el árbol de trabajo actual.
 
 ## 1. Vista de contexto
@@ -23,7 +23,7 @@ flowchart LR
 ```
 
 - El navegador **nunca** accede a Firestore: `scripts-db/firestore.rules:7-9` niega toda lectura y escritura del cliente.
-- La única entrada pública es el gateway (`deploy/deploy.sh:125-131`). El servicio Go es privado (`deploy/deploy.sh:108-114`) y solo la cuenta de servicio del gateway tiene `roles/run.invoker` sobre él (`deploy/deploy.sh:133-138`).
+- La única entrada pública es el gateway (`sources/deploy/deploy.sh:125-131`). El servicio Go es privado (`sources/deploy/deploy.sh:108-114`) y solo la cuenta de servicio del gateway tiene `roles/run.invoker` sobre él (`sources/deploy/deploy.sh:133-138`).
 
 ## 2. Componentes por capa
 
@@ -135,20 +135,20 @@ Ventajas frente a offset: coste O(página), sin duplicados ni saltos si se inser
 | Gateway · handlers | Factory | `sources/gateway/src/factory/handler-factory.ts:15` | Los handlers reciben sus dependencias en vez de importar singletons |
 | Gateway · validación | Strategy | `sources/gateway/src/validation/oas-validator.ts:105` | La validación sale del OAS: el contrato es la única fuente de verdad (N4) |
 
-Hay 14 comentarios `PATTERN:` en total: 7 en Go y 7 en el gateway. Ambas capas superan el mínimo de 2 que pide N9. Falta `sources/docs/patterns.md`, que exige `task-manager.md`.
+Hay 14 comentarios `PATTERN:` en total: 7 en Go y 7 en el gateway. Ambas capas superan el mínimo de 2 que pide N9. Falta `sources/docs/patterns.md`, que exige `ia/task-manager.md`.
 
 ## 6. Seguridad
 
 | Aspecto | Implementación | Evidencia |
 |---|---|---|
 | AuthN del usuario (F1) | Firebase ID token verificado con Admin SDK; sin token o con token inválido → 401 problem+json | `src/auth/auth-hook.ts:11-24`; E2E `ia/tools/e2e-local.sh:61-62` |
-| AuthN servicio a servicio | Cloud Run IAM (`--no-allow-unauthenticated` + `run.invoker` solo para la SA del gateway). Como segunda capa, `InternalAuth` valida el ID token de Google si hay audiencia configurada | `deploy/deploy.sh:113,133-138`; `internal/middleware/middleware.go:59-88` |
+| AuthN servicio a servicio | Cloud Run IAM (`--no-allow-unauthenticated` + `run.invoker` solo para la SA del gateway). Como segunda capa, `InternalAuth` valida el ID token de Google si hay audiencia configurada | `sources/deploy/deploy.sh:113,133-138`; `internal/middleware/middleware.go:59-88` |
 | AuthZ / aislamiento | Filtro por `userId` y comprobación de dueño en cada operación; tarea ajena → 404 | `firestore_task_repository.go:36,83,113,150,180`; E2E `:77-78` |
-| Firestore | Reglas `allow read, write: if false`; solo el SDK servidor con `roles/datastore.user` | `scripts-db/firestore.rules:7-9`; `deploy/deploy.sh:92-96`; `setup.sh:53-54` comprueba el 403 |
+| Firestore | Reglas `allow read, write: if false`; solo el SDK servidor con `roles/datastore.user` | `scripts-db/firestore.rules:7-9`; `sources/deploy/deploy.sh:92-96`; `setup.sh:53-54` comprueba el 403 |
 | Validación | Doble: Ajv contra el OAS en el gateway (incluido el patrón ULID del `id`, `oas/openapi.yaml:228-235`) y reglas de dominio en Go; JSON estricto (`DisallowUnknownFields`, 1 MiB) | `oas-validator.ts:113-171`; `task_handler.go:247-258` |
-| CORS | Lista blanca `FRONTEND_ORIGINS`; métodos y cabeceras explícitos | `src/factory/app-factory.ts:39-51`; `deploy/deploy.sh:131` |
+| CORS | Lista blanca `FRONTEND_ORIGINS`; métodos y cabeceras explícitos | `src/factory/app-factory.ts:39-51`; `sources/deploy/deploy.sh:131` |
 | Rate limit | `@fastify/rate-limit`, 120/min por defecto; respuesta 429 problem+json | `src/factory/app-factory.ts:53-62,83-84` |
-| Secretos | No hay claves en el repo: ADC/metadata server en Cloud Run; `NEXT_PUBLIC_FIREBASE_*` es configuración pública | `deploy/README.md`; `deploy/deploy.sh:27-32,47` |
+| Secretos | No hay claves en el repo: ADC/metadata server en Cloud Run; `NEXT_PUBLIC_FIREBASE_*` es configuración pública | `sources/deploy/README.md`; `sources/deploy/deploy.sh:27-32,47` |
 | Contenedores | Go en `distroless/static:nonroot`; gateway con `USER node` | `sources/service-go/Dockerfile:9-15`; `sources/gateway/Dockerfile:16-27` |
 | Cabeceras del Hosting | `nosniff`, `X-Frame-Options DENY`, `Referrer-Policy` y `Permissions-Policy` | `firebase.json` (`hosting.headers`) |
 
@@ -156,7 +156,7 @@ Hay 14 comentarios `PATTERN:` en total: 7 en Go y 7 en el gateway. Ambas capas s
 
 ```mermaid
 flowchart TB
-  D[deploy/deploy.sh] --> AR[Artifact Registry]
+  D[sources/deploy/deploy.sh] --> AR[Artifact Registry]
   D --> CB1["gcloud builds submit sources/service-go"]
   D --> CB2["cloudbuild-gateway.yaml<br/>(contexto = raíz, copia oas/)"]
   CB1 --> RGO["Cloud Run task-manager-go<br/>privado · SA task-manager-go"]
@@ -207,5 +207,5 @@ flowchart TB
    - No hay GraphQL (N8, opcional).
    - No existen `sources/docs/patterns.md` (N9) ni las colecciones Postman/SoapUI (E1).
    - El despliegue a Cloud Run (N5) y a Hosting (N6) no se ha ejecutado aún.
-   - `deploy/` está en la raíz y no en `sources/deploy/` (E8).
+   - `deploy/` estaba en la raíz y no en `sources/deploy/` (E8). Resuelto: se movió a `sources/deploy/`.
 9. **Índice obligatorio.** Sin el índice de `firestore.indexes.json`, `List` falla en producción con `FAILED_PRECONDITION` y responde 500 (ver punto 4). `setup.sh --prod` lo despliega, pero el índice tarda unos minutos en quedar READY (`setup.sh:72-73`).

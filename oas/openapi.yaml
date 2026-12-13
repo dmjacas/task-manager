@@ -28,11 +28,32 @@ tags:
 security:
   - firebaseAuth: []
 paths:
+  /health:
+    get:
+      operationId: getPublicHealth
+      tags: [health]
+      summary: Public liveness probe
+      description: |
+        Same answer as `/healthz`. Use this path on Cloud Run: its front end
+        reserves paths ending in `z`, so `GET /healthz` on `*.run.app` gets
+        Google's own 404 and never reaches the gateway.
+      security: []
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
   /healthz:
     get:
       operationId: getHealth
       tags: [health]
       summary: Liveness probe
+      description: |
+        Public probe for local runs and container probes. It needs no token,
+        is not rate limited and does not touch Firestore. Behind Cloud Run's
+        public URL use `/health` instead.
       security: []
       responses:
         "200":
@@ -46,6 +67,9 @@ paths:
       operationId: getMe
       tags: [identity]
       summary: Return the authenticated Google profile
+      description: |
+        Returns the identity carried by the verified Firebase ID token
+        (uid, name, email and picture). The front-end shows it in the header.
       responses:
         "200":
           description: Current user
@@ -138,6 +162,9 @@ paths:
       operationId: getTask
       tags: [tasks]
       summary: Get one task
+      description: |
+        Returns a task owned by the caller. A task that does not exist or
+        belongs to another user answers 404, so ids cannot be probed.
       responses:
         "200":
           description: The task
@@ -157,6 +184,10 @@ paths:
       operationId: updateTask
       tags: [tasks]
       summary: Update title and/or description
+      description: |
+        Partial update: send at least one of `title` or `description`.
+        Unknown fields are rejected with 422. Status and dates cannot be
+        changed here; use `POST /api/v1/tasks/{id}/complete`.
       requestBody:
         required: true
         content:
@@ -184,6 +215,9 @@ paths:
       operationId: deleteTask
       tags: [tasks]
       summary: Delete a task
+      description: |
+        Permanently deletes a task owned by the caller and returns no body.
+        A missing task or one owned by another user answers 404.
       responses:
         "204":
           description: Task deleted
@@ -202,6 +236,9 @@ paths:
       operationId: completeTask
       tags: [tasks]
       summary: Mark a task as completed (idempotent)
+      description: |
+        Sets `status` to `completed` and stamps `completedAt`. Repeating the
+        call returns the task unchanged, keeping the original `completedAt`.
       responses:
         "200":
           description: Completed task (unchanged if already completed)

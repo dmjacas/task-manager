@@ -1,7 +1,7 @@
 # PRD — Task Manager (back-end)
 
 > Agente: **PM (BMad)** · Definición: `ia/agents/pm.md`
-> Entradas: `02 - Examen práctico Ing. SW IA - v.1.0.pdf`, `task-manager.md` §1 (trazabilidad), `oas/openapi.yaml` (contrato).
+> Entradas: `02 - Examen práctico Ing. SW IA - v.1.0.pdf`, `ia/task-manager.md` §1 (trazabilidad), `oas/openapi.yaml` (contrato).
 > Alcance: **servicio Go** (`sources/service-go`) + **API gateway Node/Fastify** (`sources/gateway`) + **Firestore**. El front-end (Next.js) se construye con SDD (`ia/sdd/`) y aquí solo aparece como consumidor de la API.
 
 Convenciones para los criterios de aceptación:
@@ -93,7 +93,7 @@ Ciclo de vida completo de la tarea y listado paginado en el servidor según el c
 ### EP-3 · Persistencia, despliegue y operación
 Llevar el back a Firestore y Cloud Run de forma reproducible y demostrable.
 - **Incluye:** NFR-1, NFR-7, NFR-8, NFR-9, NFR-11, NFR-13, NFR-14.
-- **Componentes:** `firestore_task_repository.go` + repositorio en memoria para tests, `scripts-db/`, Dockerfiles y `deploy/`, `/healthz`, logs, tests, Postman/SoapUI, README.
+- **Componentes:** `firestore_task_repository.go` + repositorio en memoria para tests, `scripts-db/`, Dockerfiles y `sources/deploy/`, `/healthz`, logs, tests, Postman/SoapUI, README.
 - **Hecho cuando:** smoke test `GATEWAY=<url> TOKEN=<token> ia/tools/e2e-local.sh` en verde contra producción y `setup.sh --prod` ejecutado con el índice `READY`.
 
 ### Matriz de cobertura (pesos del examen)

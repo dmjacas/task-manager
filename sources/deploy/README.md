@@ -7,10 +7,11 @@ y `firebase login`.
 
 ## Archivos
 
-- `firebase.json`, `.firebaserc`: Firebase Hosting, emuladores, reglas e índices.
+- `firebase.json`, `.firebaserc` (en la raíz del repositorio, donde los busca la
+  CLI de Firebase): Firebase Hosting, emuladores, reglas e índices.
 - `scripts-db/firestore.rules`: deniega todo acceso directo del navegador.
 - `scripts-db/firestore.indexes.json`: índice requerido por la consulta paginada.
-- `deploy/deploy.sh`: crea Artifact Registry y cuentas de servicio si faltan,
+- `sources/deploy/deploy.sh`: crea Artifact Registry y cuentas de servicio si faltan,
   construye imágenes, despliega Cloud Run y publica Hosting/Firestore.
 
 ## Preparación
@@ -53,8 +54,8 @@ y `firebase login`.
 Desde la raíz del repositorio:
 
 ```bash
-chmod +x deploy/deploy.sh
-./deploy/deploy.sh
+chmod +x sources/deploy/deploy.sh
+./sources/deploy/deploy.sh
 ```
 
 El script sigue este orden:
@@ -68,6 +69,11 @@ El script sigue este orden:
 
 El gateway valida los Firebase ID tokens. El servicio Go está protegido por
 Cloud Run IAM y el gateway envía un Google ID token de servicio.
+
+El script configura `INTERNAL_AUTH_AUDIENCE` con la URL del servicio Go,
+`INTERNAL_AUTH_ALLOWED_EMAILS` con la cuenta de servicio del gateway y
+`TRUST_PROXY=1` en el gateway para interpretar correctamente las cabeceras
+forwarded de Cloud Run.
 
 ## Despliegues parciales
 
@@ -85,7 +91,7 @@ firebase deploy --project dotted-wind-332118 \
 ## Validación posterior
 
 ```bash
-curl -i https://task-manager-gateway-<hash>-<region>.run.app/healthz
+curl -i https://task-manager-gateway-<hash>-<region>.run.app/health
 curl -i https://task-manager-gateway-<hash>-<region>.run.app/api/v1/tasks
 ```
 

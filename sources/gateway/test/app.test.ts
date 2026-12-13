@@ -103,8 +103,8 @@ describe("gateway", () => {
 
   const auth = { authorization: "Bearer local-dev-token" };
 
-  it("exposes health without auth", async () => {
-    const response = await app.inject({ method: "GET", url: "/healthz" });
+  it.each(["/health", "/healthz"])("exposes %s without auth", async (url) => {
+    const response = await app.inject({ method: "GET", url });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ status: "ok" });
   });
