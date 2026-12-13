@@ -39,6 +39,7 @@ Los prompts se copian textualmente. Las horas son de Ecuador (UTC-5) y salen de 
 | 28 | ~15:46 | SDD y OAS (N2, N4) |
 | 29 | ~15:49 | Producción (story 3.2) |
 | 30 | 15:53 | Seguimiento del plan |
+| 31 | ~15:56 | Evidencia IA (`/ia`) |
 | 31 | — | Evidencia IA (`ia/prompts`) |
 
 ---
@@ -450,3 +451,14 @@ También se marcaron en el checklist §9 los ítems ya cumplidos.
 > actualiza la vitacora
 
 **Resultado:** se agregó esta entrada al final de la bitácora. Se usó el siguiente número disponible y se dejó la hora sin especificar.
+
+## 31. Completar `/ia`
+
+**Prompt**
+> implementa paso 2
+
+**Resultado:**
+- **`ia/skills/README.md`:** las 5 skills instaladas en el front (`skills-lock.json`) y las capacidades de Claude usadas: plan mode, 4 subagentes BMad y memoria persistente.
+- **`ia/mcp/README.md`:** según los transcripts de las 4 sesiones de Claude Code, no se usó ningún servidor MCP; solo herramientas nativas. Queda como pendiente confirmar si la otra sesión usó alguno. El agente intentó leer la base de datos local de esa otra herramienta y la política de permisos lo bloqueó, así que no se incluyó nada que no estuviera verificado.
+- **`ia/tools/README.md`:** las herramientas usadas y cómo correr `e2e-local.sh`.
+- **`ia/log.md`:** inicio a las 14:20 y línea de tiempo con evidencia (transcripts, commits, revisiones). Las pausas y la hora de fin quedan para el candidato.

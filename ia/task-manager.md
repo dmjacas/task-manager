@@ -13,7 +13,6 @@ El código está completo y desplegado. Go y el gateway corren en Cloud Run con 
 
 Lo que más puntos arriesga ahora es la **entrega**:
 - el repo de GitHub **no es público** (la API responde 404 sin autenticar);
-- `ia/skills/` e `ia/mcp/` están vacías;
 - faltan el video, `ia/log.md` y los exports de Postman/SoapUI;
 - falta la prueba real de la UI en producción.
 
@@ -52,7 +51,7 @@ Lo que más puntos arriesga ahora es la **entrega**:
 | N9 | 2 patrones por capa (4) | 🟢 | `// PATTERN:` + `sources/docs/patterns.md` |
 | E1 | SoapUI / Postman (2) | 🔴 | No hay exports en `oas/` |
 | E2 | Video (estructura `/video`) | 🔴 | `video/` vacío |
-| E3 | `/ia` completo (5, parte de E8) | 🔴 | `ia/skills/` e `ia/mcp/` vacías; falta `ia/log.md` (inicio, fin y pausas) |
+| E3 | `/ia` completo (5, parte de E8) | 🟢 | `ia/skills/README.md` (5 skills del front + capacidades de Claude), `ia/mcp/README.md` (sin MCP, verificado en los transcripts), `ia/tools/README.md` y `ia/log.md`. Faltan las pausas y la hora de fin en `log.md`, y confirmar el uso de MCP de la otra sesión |
 | E4 | `readme.md` (2) | 🟢 | Arquitectura, setup, tests, seguridad y URLs; ya documenta `/health` |
 | E8 | Estructura de entrega (5) | 🟡 | Raíz ordenada: `sources/deploy/`, `ia/task-manager.md`, PDF fuera de git, Firebase justificado en la raíz. Faltan los contenidos de E2 y E3 |
 | — | Git / repo público | 🔴 | `9e61343` en `origin/master`, pero el repo `dmjacas/task-manager` **no es público**. Sin commit: plan, bitácora y `readme.md` |
@@ -79,11 +78,7 @@ Lo que más puntos arriesga ahora es la **entrega**:
 
 ### Próximos pasos, en orden de puntos en juego
 1. **Hacer público el repo** en GitHub (Settings → General → Change visibility). Hacer commit y push del plan, la bitácora y `readme.md`.
-2. **Completar `/ia` (peso 5):**
-   - `ia/skills/`: las skills usadas (`accessibility` y `react-best-practices` de `sources/frontend/.agents/skills`, y las de BMad), o un README que las enlace;
-   - `ia/mcp/`: los servers MCP usados, con su configuración sin secretos y un README;
-   - `ia/tools/`: un README (Spectral, BMad CLI, Firebase CLI, gcloud, `e2e-local.sh`);
-   - `ia/log.md`: horas de inicio y fin y pausas.
+2. ~~**Completar `/ia` (peso 5)**~~ ✅ (~15:56): READMEs de `skills/`, `mcp/` y `tools/` y `ia/log.md`. Quedan dos pendientes: completar las pausas y la hora de fin en `log.md`, y confirmar si la otra sesión usó MCP.
 3. **Redesplegar solo el gateway** para publicar `/health` y comprobar `curl …/health` → 200.
 4. **Prueba con un usuario real:**
    - login en Hosting;
