@@ -1,0 +1,174 @@
+# Bitácora de prompts — Sesión "Plan + Front-end (SDD)"
+
+Registro cronológico de los prompts que el usuario le dio a esta sesión de agente (Claude Code, Claude Opus 5.5) y lo que produjo cada uno.
+Los prompts se copian textualmente. Las horas son de Ecuador (UTC-5) y salen de las marcas de tiempo de los archivos generados.
+
+> Hay otra sesión de agente trabajando en paralelo; sus prompts están en [`prompts-del-usuario.md`](./prompts-del-usuario.md).
+
+| # | Hora | Fase del plan |
+|---|---|---|
+| 1 | ~14:20 | Planificación |
+| 2 | ~14:25 | Planificación |
+| 3 | 14:29 | Fase 4 — Front con SDD |
+| 4 | 14:35 | Fase 4 (conflicto entre sesiones) |
+| 5 | 14:38 | Fase 4 |
+| 6 | 14:42 | Seguimiento del plan |
+| 7 | 14:51 | Evidencia IA (`ia/prompts`) |
+| 8 | 14:53 | Evidencia IA (`ia/prompts`) |
+
+---
+
+## 1. Análisis del plan contra el examen
+
+**Prompt**
+> analiza el plan @task-manager.md y mejoralo basado en los requerimientos del documento @"02 - Examen práctico Ing. SW IA - v.1.0.pdf"
+
+**Resultado:** el agente leyó el PDF y el plan v1, encontró los huecos y armó un plan de mejora. La sesión se interrumpió antes de aplicarlo.
+
+## 2. Continuación
+
+**Prompt**
+> continua
+
+**Resultado:** el agente reescribió `task-manager.md` como v2. Cambios principales:
+- **Reglas del examen:** pausas, grabación y correo de entrega.
+- **Pesos:** columna de peso por requisito y prioridad según esos pesos.
+- **Estructura:** la raíz queda con la estructura exacta de entrega (`docs/` se reparte entre `ia/` y `sources/docs/`).
+- **Metodologías:** BMad con `bmad-method`, SDD con Spec Kit y OAS con Spectral, más Postman y SoapUI.
+- **Alcance:** se recortó para que sea más simple.
+- **Fecha:** formatter propio para `dd-mmm-yy`.
+- **Cronograma:** nuevo, con buffer.
+
+## 3. Implementación del front-end
+
+**Prompt**
+> analiza el plan @task-manager.md  e implementa la parte del front en nextjs con reactjs
+
+**Resultado:**
+- **Artefactos SDD** en `ia/sdd/`: `constitution.md`, `spec.md`, `plan.md` y `tasks.md`.
+- **Scaffold** de Next.js 16 + React 19 en `sources/frontend` (export estático, TanStack Query, Firebase Auth, font-awesome, Vitest).
+- **Código:** componentes, contexto de auth (Observer), adapter, facade del API, strategy de fecha y modo demo.
+- **Tests:** 11 en verde.
+
+Durante el trabajo apareció otra sesión de agente escribiendo en la misma carpeta. Cambió la configuración a Tailwind 3 y reescribió varios archivos. El agente se detuvo y preguntó cómo seguir.
+
+## 4. Decisión ante el conflicto entre sesiones
+
+**Pregunta del agente:** ¿Cómo sigo, dado que otra sesión sobrescribió la configuración del front?
+
+**Respuesta del usuario:** "Adopto su config"
+
+**Resultado:** el agente comprobó que la otra sesión seguía escribiendo archivos (adapter, types, date-strategy). Se detuvo para no pisarla y le informó al usuario.
+
+## 5. Continuar solo con la Fase 4
+
+**Prompt**
+> continua solo con ### Fase 4 — Front con SDD
+
+**Resultado:**
+- Borró los archivos propios que habían quedado huérfanos, porque duplicaban los de la otra sesión.
+- **Corrigió `lib/format/date-strategy.ts`:**
+  - Problema: `Intl` en `es` devuelve `sept`, que no cumple `dd-mmm-yy`.
+  - Solución: tabla fija de meses de 3 letras y zona horaria `America/Guayaquil` (`NEXT_PUBLIC_TIME_ZONE`).
+- Retiró sus tests, que duplicaban la carpeta `test/` de la otra sesión.
+- Dejó 30/30 tests y el typecheck en verde.
+- Volvió a haber choque: la otra sesión cambió a la vez la firma del constructor en su test. El agente se detuvo.
+
+## 6. Análisis de lo implementado y actualización del plan
+
+**Prompt**
+> analiza lo implementado y actualiza el plan
+
+**Resultado:**
+- **Verificación:** `go test` en verde, gateway 16/16, Spectral sin errores (6 warnings). En el front, `tsc` y el build fallan por el constructor de fecha.
+- **Plan:** se agregó a `task-manager.md` la sección "Estado actual" con:
+  - estado por requisito (🟢 🟡 🔴);
+  - desviaciones aceptadas;
+  - próximos pasos en orden de prioridad.
+- **Secciones ajustadas:** estructura (§3), patrones reales (§5), fases con avance (§7) y riesgos nuevos (§8).
+
+## 7. Bitácora de prompts
+
+**Prompt**
+> crea en @ia/prompts un md con los promps que te pida como una vitacora del desarrollo
+
+**Resultado:** este archivo. Los prompts siguientes de esta sesión se agregan al final con el mismo formato.
+
+## 8. Sección de prompts de Claude
+
+**Prompt**
+> agrega una seccion claude con tus pronts
+
+**Resultado:** se agregó la sección "Claude" que sigue.
+
+---
+
+# Claude — prompts e instrucciones generados por el agente
+
+Estos son los prompts que Claude escribió durante la sesión:
+- planes enviados para aprobación;
+- preguntas al usuario;
+- especificaciones SDD, que se usaron como prompt para generar el código.
+
+En esta sesión no se lanzaron subagentes, así que no hay prompts dirigidos a otros agentes.
+
+## C1. Plan de mejora enviado para aprobación (respuesta al prompt 2)
+
+Claude trabajó en *plan mode* y presentó este plan, que el usuario aprobó antes de reescribir `task-manager.md`.
+Archivo original: `~/.claude/plans/continua-wobbly-hopcroft.md`.
+
+> **Plan: mejorar `task-manager.md` según el examen (PDF v1.0)**
+>
+> **Context:** `task-manager.md` ya cubre bien los requisitos funcionales y la arquitectura. Al compararlo con el PDF aparecen huecos que restan puntos ponderados:
+> - la estructura de entrega (peso 5) no se respeta por `docs/` en la raíz;
+> - no se usan SoapUI ni Postman (peso 2);
+> - faltan las reglas de grabación con pausas y el correo final;
+> - no se prioriza por pesos;
+> - el alcance es grande para 8 h, lo que choca con "Simplicidad".
+>
+> **Cambios:**
+> 1. Sección "Reglas del examen": 8 h incluida la subida, 3 pausas de ≤1 h, grabación continua y correo de entrega. Preparación previa sin código.
+> 2. Columna **Peso** en la trazabilidad, con filas nuevas (SoapUI/Postman, tiempos, correo).
+> 3. Raíz exacta `/sources /video /oas /scripts-db /ia readme.md`, con `docs/` repartido en `ia/` y `sources/docs/`.
+> 4. BMad real (`npx bmad-method install`), SDD con Spec Kit, VibeCoding OAS con Spectral, y Postman/SoapUI.
+> 5. Recorte de alcance: API mínima, 2 patrones principales por capa, GraphQL mínimo al final.
+> 6. Formatter `dd-mmm-yy` propio (Intl da `dic.`), dominios autorizados, CORS y seed de unas 35 tareas.
+> 7. Cronograma con 10 min de buffer.
+> 8. Riesgos nuevos y checklist ampliado.
+>
+> **Verificación:** cada viñeta del PDF tiene su fila en §1, la raíz tiene solo las carpetas exigidas y el cronograma suma ≤ 8 h.
+
+## C2. Especificación SDD usada como prompt de generación (prompt 3)
+
+Siguiendo la constitución SDD, Claude escribió primero la spec y después generó el código desde ella. Las especificaciones completas están en `ia/sdd/`:
+
+| Artefacto | Función como prompt |
+|---|---|
+| `ia/sdd/constitution.md` | Reglas no negociables: 100% IA, el contrato manda (`oas/openapi.yaml`), sin usuarios anónimos, paginación solo en servidor, simplicidad, patrones marcados con `PATTERN:`, configuración separada, tests |
+| `ia/sdd/spec.md` | Historias FE-1…FE-7 con criterios de aceptación (login, header, scroll, crear, completar, eliminar, campos y formatos) |
+| `ia/sdd/plan.md` | Mapa componente → responsabilidad → historia |
+| `ia/sdd/tasks.md` | Tareas T1…T12 ejecutadas en orden |
+
+> Nota: `plan.md` y `tasks.md` describen la primera versión del front. Hay que actualizarlos al código final (ver la Fase 4 del plan).
+
+## C3. Pregunta al usuario ante el conflicto entre sesiones (prompt 4)
+
+> Mientras yo generaba el front en sources/frontend, otro proceso (parece otra sesión de agente) sobrescribió a las 14:35 package.json, tsconfig.json, next.config.mjs, postcss.config.mjs y .env.example. Pasó el proyecto a Tailwind 3 con tailwind.config.ts, añadió RTL y MSW, y usa el proyecto GCP dotted-wind-332118. También instaló skills en .agents/. Mis componentes, lib/ y tests siguen ahí, pero ahora el build falla por la mezcla. ¿Cómo sigo?
+>
+> - **Detén la otra; sigo yo:** paras la otra sesión y yo restauro mi config (Tailwind 4).
+> - **Adopto su config:** me adapto a su Tailwind 3 + RTL/MSW. ← *elegida*
+> - **Me detengo yo:** dejo el front a la otra sesión y resumo lo generado.
+
+## C4. Propuesta de coordinación al usuario (cierre de los prompts 4 y 5)
+
+> Lo correcto es que trabaje una sola sesión en el front. Cuando la otra termine, o la detengas, puedo hacer una de dos cosas:
+> 1. Integrarme a su estructura: uso sus `lib/types/task.ts`, `date-strategy.ts` y `task-adapter.ts`, borro mis duplicados, ajusto mis componentes a `status` y a Tailwind 3, y dejo build y tests en verde.
+> 2. Dejarle el front a la otra sesión: le pasas esta lista para que reutilice lo que le sirva.
+
+> Para que no nos sigamos pisando, sugiero dejarle el front a la otra sesión y pasarle estos tres puntos: la firma del constructor de fecha, que hay que conservar la tabla fija de meses, y la actualización de `ia/sdd/`.
+
+## C5. Regla de trabajo guardada en la memoria del agente (prompt 7)
+
+Claude guardó esta instrucción en su memoria persistente del proyecto (`~/.claude/projects/…/memory/prompt-log-bitacora.md`) para mantener la bitácora en sesiones futuras:
+
+> Append every new user prompt (verbatim, with time and a short result summary) to `ia/prompts/bitacora-sesion-plan-frontend.md`. Do not edit `ia/prompts/prompts-del-usuario.md`, which belongs to a parallel agent session.

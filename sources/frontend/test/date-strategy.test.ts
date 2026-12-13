@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SpanishDateFormatStrategy } from "@/lib/format/date-strategy";
 
-const strategy = new SpanishDateFormatStrategy("es", "America/Bogota");
+const strategy = new SpanishDateFormatStrategy("America/Bogota");
 
 describe("SpanishDateFormatStrategy", () => {
   it("formats dates as dd-mmm-yy", () => {
