@@ -1,0 +1,425 @@
+# Plan de implementación — Task Manager + IA (v2)
+
+> Fuente: `02 - Examen práctico Ing. SW IA - v.1.0.pdf`.
+> Decisiones fijadas: **Next.js (React 19)**, **Node 26 (gateway)**, **Go 1.27 (servicio)**, **GCP (Cloud Run + Firebase Hosting + Firestore)**.
+> Principio rector: priorizar por **peso** del examen y mantener la **simplicidad** (también se evalúa).
+
+---
+
+## Estado actual (13-dic-26, 14:43)
+
+### Resumen
+El código de las tres capas existe y casi todo está probado. Lo que más puntos arriesga ahora **no es código**: falta la evidencia de BMad (peso 5), la estructura de la raíz no es la exigida (peso 5), los scripts de DB y el README no existen, y no hay ningún commit.
+
+### Verificación ejecutada
+
+| Capa | Comando | Resultado |
+|---|---|---|
+| Servicio Go | `go test ./...` | ✅ domain, handler y pagination en verde |
+| Gateway | `npx vitest run` | ✅ 16/16 |
+| Front | `npx vitest run` | ⚠️ 25/25 tests, pero 1 archivo falla al cargar: `test/date-strategy.test.ts` llama al constructor con 2 argumentos y acepta 1 |
+| Front | `npx tsc --noEmit` / `next build` | ❌ el mismo error rompe el typecheck y, por tanto, el build |
+| OAS | `spectral lint oas/openapi.yaml` | ✅ 0 errores, 6 warnings (faltan `description` en algunas operaciones) |
+
+### Estado por requisito
+
+| # | Requisito (peso) | Estado | Evidencia o pendiente |
+|---|---|---|---|
+| F1 | Google SSO (4) | 🟡 código listo | `auth-context.tsx` (popup → redirect), `AuthGuard`, auth hook del gateway. Faltan Firebase real y el dominio autorizado |
+| F2 | Header nombre + correo (4) | 🟢 | `AppHeader.tsx` + `GET /api/v1/me` |
+| F3 | Scroll con paginador back (5) | 🟢 | Cursor keyset en Go (`pagination/cursor_strategy.go`), `useInfiniteQuery` + `InfiniteSentinel` |
+| F4 | Listar / crear / completar / eliminar (5) | 🟢 | `tasks/page.tsx` + endpoints |
+| F5 | Tachado (4) | 🟢 | `TaskItem.tsx` con `line-through` |
+| F6 | id, título, descripción, `dd-mmm-yy`, `hh:mm` (5) | 🟡 | `date-strategy.ts` con tabla fija de meses (evita `sept`). Falta alinear la firma del constructor con el test |
+| F7 | Id del sistema (4) | 🟢 | ULID (`oklog/ulid/v2`) en Go |
+| N1 | **BMad ≥2 agentes (5)** | 🔴 | `ia/agents/`, `ia/prompts/` y `docs/bmad/` están **vacíos**. El back-end existe, pero sin evidencia BMad |
+| N2 | SDD front (5) | 🟡 | `ia/sdd/` existe, pero `plan.md` y `tasks.md` describen archivos que ya no existen |
+| N3 | Tailwind + font-awesome (3) | 🟢 | Tailwind 3 (`tailwind.config.ts`) + FA 7 |
+| N4 | OAS VibeCoding (5) | 🟡 | `oas/openapi.yaml` + `.spectral.yaml` OK. Faltan los prompts `ia/prompts/oas-*.md` |
+| N5 | Back en Cloud Run (4) | 🔴 | Dockerfiles listos (Go distroless, gateway `node:26-alpine`); sin desplegar |
+| N6 | Front en Firebase Hosting (4) | 🔴 | `output: 'export'` listo; no existe `firebase.json` |
+| N7 | Firestore + scripts (4) | 🔴 | `scripts-db/` **vacío** |
+| N8 | GraphQL + tests (2) | 🟡 | Tests en las 3 capas; GraphQL no implementado |
+| N9 | 2 patrones por capa (4) | 🟢 | Ver §5 (ya marcados con `PATTERN:`); falta `sources/docs/patterns.md` |
+| E1 | SoapUI / Postman (2) | 🔴 | No hay exports en `oas/` |
+| E4 | `readme.md` (2) | 🔴 | No existe |
+| E8 | **Estructura de entrega (5)** | 🔴 | Hay `docs/` y `deploy/` vacíos en la raíz. El Dockerfile del gateway cita `deploy/README.md`, que no existe |
+| — | Git / repo público | 🔴 | `git init` hecho, **0 commits**, sin remoto |
+
+### Desviaciones respecto al plan (aceptadas)
+- **Tailwind 3**, no 4, con `tailwind.config.ts`.
+- **El gateway incluye** validación contra el OAS (Ajv), rate limit, `AUTH_MODE=dev` para trabajo local y `GET` / `PATCH /tasks/{id}`. Era alcance opcional, pero ya está hecho y probado.
+- **Front:**
+  - TanStack Query vive directamente en `tasks/page.tsx`, sin un hook aparte.
+  - Hay un store observable (`lib/store/task-store.ts`) para los toasts y el estado *busy*.
+  - Usa `NEXT_PUBLIC_DEV_TOKEN` para desarrollo local sin Firebase.
+- **Proyecto GCP:** `dotted-wind-332118`.
+
+### Próximos pasos, en orden de puntos en juego
+1. **Commit + push** de lo existente a un repo público (respaldo; condición para la entrega).
+2. **Desbloquear el build del front** (firma del constructor de fecha) y limpiar la configuración duplicada.
+3. **BMad (peso 5):** PRD, arquitectura, stories, agentes y prompts sobre el back-end real.
+4. **Estructura de la raíz (peso 5):** mover `deploy/` → `sources/deploy/`, quitar `docs/` y pasar su contenido a `ia/` y `sources/docs/`.
+5. **`scripts-db/` (peso 4)** + prueba con el emulador.
+6. **Despliegue (pesos 4+4):** Cloud Run ×2 + Firebase Hosting; Postman y SoapUI contra producción.
+7. **SDD y OAS:** actualizar `ia/sdd/` y guardar los prompts `sdd-*` / `oas-*`.
+8. `readme.md`, `patterns.md`, `video/README.md` y `ia/log.md`.
+9. GraphQL, solo si sobra tiempo.
+
+### Riesgo operativo detectado
+Dos sesiones de agente editaron `sources/frontend` al mismo tiempo y se sobrescribieron archivos. **A partir de ahora, un solo agente por carpeta.**
+
+---
+
+## 0. Reglas del examen (impactan el plan)
+
+| Regla | Cómo se cumple |
+|---|---|
+| Máximo **8 h**, **incluida la subida al repositorio** | Push al terminar cada fase; push final antes de 7:50 |
+| Hasta **3 pausas de ≤1 h**; se detiene la grabación y se retoma en el mismo punto | En cada pausa se registra en `ia/log.md` la hora, el último commit (`git log -1 --oneline`) y la pantalla visible. Al volver, la grabación arranca mostrando esa misma pantalla |
+| Grabar pantalla siempre (investigación, IA, agentes, prompts) | OBS con pantalla + micrófono; segmentos `video/segmento-0N.mp4`; enlaces externos en `video/README.md` |
+| Supervisión de RRHH (presencial o webcam) | Webcam activa durante toda la sesión |
+| Inicio y fin dentro de tiempo (peso 2) | Hora de inicio y de fin anotadas en `ia/log.md` |
+| "Similitud excesiva" con fuentes externas implica re-validación | Todo el código se genera durante el examen; nada se copia de plantillas propias previas |
+| Notificación final | Correo a `lsandoval@grupoasesores.com.mx` con el zip/tar de la estructura de entregables. **Lo envía el candidato manualmente** |
+
+### Preparación previa (fuera del cronómetro, sin escribir código)
+- Instalar Node 26+, Go 1.27+, `gcloud`, `firebase-tools`, Git, VS Code, **Postman**, **SoapUI**, OBS y Claude Code.
+- Cuenta GCP con créditos y facturación activa; `gcloud auth login` y `firebase login` hechos.
+- Comprobar micrófono, webcam y conexión estable.
+
+---
+
+## 1. Requisitos, pesos y trazabilidad
+
+**Orden de prioridad:** primero lo de peso 5, luego lo de peso 4; lo de peso ≤3 solo con holgura (excepto la estructura de entrega y el README, que son obligatorios).
+
+| # | Requisito | Peso | Dónde se cumple |
+|---|---|---|---|
+| F1 | Login Google SSO; sin acceso a usuarios no autenticados | 4 | Firebase Auth (Google) + `AuthGuard` en Next + 401 en el gateway |
+| F2 | Header con nombre y correo de Google | 4 | `GET /api/v1/me` → `AppHeader` (nombre, correo, avatar) |
+| F3 | Scroll infinito con paginador en el back-end | **5** | Cursor en Firestore + `useInfiniteQuery` + `IntersectionObserver` |
+| F4 | UI simple: listar, crear, completar, eliminar | **5** | `TaskList`, `TaskForm`, `TaskItem` + endpoints REST |
+| F5 | Tareas completadas tachadas | 4 | `line-through` condicionado a `status === 'completed'` |
+| F6 | id, título, descripción, fecha `dd-mmm-yy`, hora `hh:mm` | **5** | Modelo `Task` + formatter propio (§6) |
+| F7 | Id definido por el sistema | 4 | ULID generado en el servicio Go |
+| N1 | Back-end con IA usando **BMad**, ≥2 agentes | **5** | BMad Method (PM, Architect, SM, Dev, QA) → `ia/bmad/`, `ia/agents/`, video |
+| N2 | Front-end **100% IA** con **SDD** | **5** | GitHub Spec Kit → `ia/sdd/`; sin edición manual del front |
+| N3 | Tailwind + font-awesome | 3 | `tailwind.config` + `@fortawesome/react-fontawesome` |
+| N4 | OAS RESTful con **VibeCoding** | **5** | `oas/openapi.yaml` + `ia/prompts/oas-*.md` + Spectral |
+| N5 | Back-end en Cloud Run | 4 | Gateway (público) + servicio Go (privado) |
+| N6 | Front-end en Firebase Hosting | 4 | Next `output: 'export'` → Hosting |
+| N7 | Firestore + scripts de estructura y datos | 4 | `scripts-db/` (rules, indexes, seed, `setup.sh`) |
+| N8 | Deseable: GraphQL + tests unitarios | 2 | Tests siempre; GraphQL mínimo al final |
+| N9 | ≥2 patrones por capa, marcados en el código | 4 | `// PATTERN:` + `sources/docs/patterns.md` |
+| E1 | Uso de las herramientas de pre-requisitos (IDE, **SoapUI**, **Postman**, Git) | 2 | Colección Postman + proyecto SoapUI en `oas/`, probados en video |
+| E2 | Completitud de requisitos funcionales y no funcionales | 4 | Esta tabla + checklist §8 |
+| E3 | Inicio y fin en tiempo | 2 | `ia/log.md` |
+| E4 | `readme.md` breve: bajar el código, correr scripts, levantar el proyecto | 2 | `readme.md` raíz |
+| E5 | Creatividad visual (efectos, animaciones, transiciones) | 2 | Transiciones Tailwind, skeletons, animación al completar o eliminar |
+| E6 | Simplicidad de la lógica | 2 | Alcance recortado (§5) |
+| E7 | Buenas prácticas (comentarios, config separada) | 2 | `.env.example`, `config/` por entorno, comentarios útiles |
+| E8 | **Estructura de entregables exacta** | **5** | §3 |
+
+---
+
+## 2. Arquitectura
+
+```
+Navegador
+  └─ Next.js (App Router, export estático)  ── Firebase Hosting
+        │ Authorization: Bearer <Firebase ID Token>
+        ▼
+     Node 26 API Gateway (Fastify)            ── Cloud Run (público)
+        auth Firebase · validación · CORS · problem+json · (GraphQL bonus)
+        │ service-to-service con ID token de servicio (IAM)
+        ▼
+     Go 1.27 Service (chi)                    ── Cloud Run (privado)
+        dominio · paginación cursor · validación
+        ▼
+     Firestore Native  tasks/{taskId}
+```
+
+### Decisiones
+- **Next.js con `output: 'export'`**: se publica como sitio estático en Firebase Hosting y todo corre en Client Components. El token de Firebase se obtiene en el navegador y se envía al gateway.
+- **Protección de rutas:** `AuthGuard` en `app/(app)/layout.tsx` + 401 obligatorio del gateway (defensa en profundidad).
+- **Gateway** expone la API pública y orquesta las llamadas al servicio Go, como pide el enunciado.
+- **Servicio Go privado** (`--no-allow-unauthenticated`): el gateway lo llama con un ID token de su service account (`google-auth-library`).
+- **Firestore** con reglas que niegan todo acceso directo del cliente; solo el servicio Go accede con Admin SDK.
+
+### Modelo de datos `tasks/{taskId}`
+
+| Campo | Tipo | Nota |
+|---|---|---|
+| `id` | string | ULID generado por el servicio |
+| `userId` | string | `uid` del token Firebase |
+| `title` | string | 1–120, requerido |
+| `description` | string | 0–1000 |
+| `status` | `pending` \| `completed` | transición idempotente |
+| `createdAt` | Timestamp | UTC, servidor |
+| `completedAt` | Timestamp \| null | |
+
+Índice compuesto `(userId ASC, createdAt DESC, __name__ DESC)` en `scripts-db/firestore.indexes.json`.
+
+### Contrato REST mínimo (`oas/openapi.yaml`)
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| GET | `/healthz` | `200 {status:"ok"}` |
+| GET | `/api/v1/me` | `200 {id,name,email,picture}` |
+| GET | `/api/v1/tasks?limit=10&cursor=` | `200 {items:[Task], nextCursor, hasMore}` |
+| POST | `/api/v1/tasks` | `201 Task` (id del sistema) |
+| POST | `/api/v1/tasks/{id}/complete` | `200 Task` (idempotente) |
+| DELETE | `/api/v1/tasks/{id}` | `204` |
+
+- Opcionales, solo con holgura: `GET /tasks/{id}` y `PATCH /tasks/{id}`.
+- Errores RFC 9457 (`application/problem+json`): `401`, `404`, `422`, `500`.
+- `limit` entre 1 y 50 (por defecto 10); cursor opaco `base64(createdAt|id)`.
+- Bonus GraphQL: `POST /graphql` con la query `tasks(cursor, limit)`, que reutiliza la misma facade.
+
+---
+
+## 3. Estructura del repositorio = estructura de entrega
+
+La raíz contiene **solo** lo que exige el examen (más `.gitignore`):
+
+```
+task-manager/
+├── sources/
+│   ├── frontend/                 # Next.js 16 + React 19 + TS + Tailwind 3 + font-awesome 7 ✅
+│   │   ├── app/ (layout, providers, page, (public)/login, (app)/layout, (app)/tasks)
+│   │   ├── components/ (AppHeader, AuthGuard, TaskForm, TaskList, TaskItem, InfiniteSentinel, Toast)
+│   │   ├── lib/
+│   │   │   ├── firebase.ts
+│   │   │   ├── auth/auth-context.tsx       # PATTERN: Observer
+│   │   │   ├── store/task-store.ts         # PATTERN: Observer (useSyncExternalStore)
+│   │   │   ├── api/task-adapter.ts         # PATTERN: Adapter
+│   │   │   ├── api/task-api-client.ts      # PATTERN: Facade
+│   │   │   ├── format/date-strategy.ts     # PATTERN: Strategy
+│   │   │   └── types/task.ts
+│   │   ├── test/                           # Vitest + RTL + MSW (7 archivos)
+│   │   ├── tailwind.config.ts · vitest.config.ts · .env.example
+│   │   └── next.config.mjs                 # output: 'export'
+│   ├── gateway/                  # Node 26 + Fastify 5 ✅
+│   │   ├── src/ (server, config, auth/, clients/go-task-client, services/task-facade,
+│   │   │        factory/{app,handler}-factory, routes/tasks, validation/oas-validator, errors/problem)
+│   │   ├── test/ (app, oas-validator)
+│   │   ├── .env.example
+│   │   └── Dockerfile            # contexto = raíz del repo
+│   ├── service-go/               # Go 1.27 ✅
+│   │   ├── cmd/server/main.go
+│   │   ├── internal/ (domain, repository{firestore,memory}, handler, pagination, middleware, httpx, config)
+│   │   └── Dockerfile            # distroless nonroot
+│   ├── deploy/                   # ← mover aquí el deploy/ de la raíz (scripts gcloud + README)
+│   └── docs/
+│       ├── patterns.md           # patrón → archivo:línea → justificación
+│       └── adr/                  # ADR-001 stack, ADR-002 export estático
+├── video/
+│   └── README.md                 # enlaces a segmentos + índice por minuto (BMad, SDD, OAS)
+├── oas/
+│   ├── openapi.yaml
+│   ├── postman_collection.json   # generada desde el OAS
+│   └── soapui-project.xml        # generado desde el OAS
+├── scripts-db/
+│   ├── firestore.rules
+│   ├── firestore.indexes.json
+│   ├── seed/tasks.json           # ~35 tareas → ≥3 páginas
+│   ├── seed/seed.mjs
+│   └── setup.sh                  # --emulator | --prod
+├── ia/
+│   ├── agents/                   # ≥2 definiciones: architect.md, dev.md (+ pm, sm, qa de BMad)
+│   ├── bmad/                     # prd.md, architecture.md, stories/
+│   ├── sdd/                      # constitution.md, spec.md, plan.md, tasks.md
+│   ├── prompts/                  # bmad-*.md, sdd-*.md, oas-*.md
+│   ├── skills/
+│   ├── mcp/                      # config de servers MCP (sin secretos) + README
+│   ├── tools/                    # herramientas usadas (Spectral, Spec Kit, BMad CLI…)
+│   └── log.md                    # bitácora: hora · prompt · resultado · pausas
+├── readme.md
+└── .gitignore
+```
+
+---
+
+## 4. Metodologías y evidencia
+
+### BMad (back-end, ≥2 agentes, peso 5)
+- Instalar con `npx bmad-method install` y mostrarlo en video.
+- Flujo con agentes:
+  1. **PM** → `ia/bmad/prd.md`.
+  2. **Architect** → `ia/bmad/architecture.md`.
+  3. **SM** → `ia/bmad/stories/` (5–7 stories con criterios de aceptación).
+  4. **Dev** → implementa story por story.
+  5. **QA** → revisión de cada story.
+- Las definiciones de los agentes usados se copian o personalizan en `ia/agents/` (mínimo Architect + Dev) y sus prompts en `ia/prompts/bmad-*.md`.
+
+### SDD (front-end 100% IA, peso 5)
+- Usar GitHub Spec Kit: `/constitution` → `/specify` → `/plan` → `/tasks` → `/implement`.
+- Los artefactos se guardan en `ia/sdd/`, con trazabilidad spec ↔ archivo.
+- **No se edita código del front a mano.** Cada corrección se pide con un prompt que queda en `ia/prompts/sdd-*.md` y en `ia/log.md`.
+
+### VibeCoding (OAS, peso 5)
+- Prompts conversacionales iterativos en `ia/prompts/oas-*.md` hasta que `npx @stoplight/spectral-cli lint oas/openapi.yaml` no dé errores.
+- Importar el OAS en **Postman** y **SoapUI**, exportar la colección y el proyecto a `oas/`, y ejecutarlos contra el entorno desplegado **en video** (cubre E1).
+
+### `ia/` completo
+Agentes, prompts, skills, configuración MCP (filesystem, Firebase/GCP, Playwright si se usa), tools y bitácora. Sin claves reales.
+
+---
+
+## 5. Alcance y patrones (simplicidad)
+
+### Patrones: 2 principales por capa, marcados en el código
+Cada uso lleva el comentario `// PATTERN: <nombre> — <razón>` y se lista en `sources/docs/patterns.md` con archivo:línea.
+
+Patrones ya implementados y marcados con `PATTERN:` (pendiente: volcarlos con archivo:línea en `sources/docs/patterns.md`):
+
+| Capa | Patrones implementados |
+|---|---|
+| Back (Go) | **Repository** (`repository/task_repository.go` + adapters Firestore y memoria), **Strategy** (`pagination/cursor_strategy.go`), **Chain of Responsibility** (`handler/router.go`, `middleware/middleware.go`) |
+| Back (gateway) | **Facade** (`services/task-facade.ts`), **Adapter** (`clients/go-task-client.ts`, `auth/token-verifier.ts`), **Factory + DI** (`factory/app-factory.ts`, `factory/handler-factory.ts`), **Chain of Responsibility** (`auth/auth-hook.ts`), **Strategy** (`validation/oas-validator.ts`) |
+| Front | **Observer** (`auth/auth-context.tsx`, `store/task-store.ts`), **Adapter** (`api/task-adapter.ts`), **Facade** (`api/task-api-client.ts`), **Strategy** (`format/date-strategy.ts`, `InfiniteSentinel.tsx`), **Container/Presentational** (`tasks/page.tsx` ↔ `TaskItem.tsx`) |
+
+### Tests unitarios (estado)
+- **Go ✅:** `domain`, `handler` (con repo en memoria) y `pagination`.
+- **Gateway ✅:** `app.test.ts` (auth, rutas, problem+json) y `oas-validator.test.ts`, 16 tests.
+- **Front ⚠️:** 7 archivos con RTL y MSW (date-strategy, adapter, api-client, form, item, sentinel, store). Falla `date-strategy.test.ts` por la firma del constructor.
+
+### Alcance
+- Ya implementados de más: PATCH, GET por id, rate limit y validación contra el OAS.
+- **No agregar nada nuevo** hasta cerrar los 🔴 de peso 5.
+
+---
+
+## 6. Detalles técnicos críticos
+
+- **Formato de fecha:** `Intl.DateTimeFormat('es')` devuelve `dic.` (con punto) y no sirve. Se usa un formatter propio:
+  - Meses fijos `['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']`.
+  - Fecha `dd-mmm-yy` → `13-dic-26`; hora `HH:mm` en 24 h.
+  - Zona `America/Guayaquil`, documentada en el README.
+  - Cubierto por un test.
+- **Firebase Auth:** habilitar el proveedor Google y añadir el dominio de Hosting (`<proyecto>.web.app`) en *Authorized domains*.
+  - Login con `signInWithPopup` y fallback a `signInWithRedirect`.
+  - `getIdToken()` antes de cada request; un único reintento con `getIdToken(true)` si llega un 401.
+- **CORS** del gateway: solo el dominio de Hosting y `http://localhost:3000`.
+- **Configuración por entorno:**
+  - `.env.example` en cada app.
+  - Variables en Cloud Run (`GO_SERVICE_URL`, `FIREBASE_PROJECT_ID`, `ALLOWED_ORIGINS`).
+  - `NEXT_PUBLIC_*` para el front.
+- **Cold start:** `--min-instances=1` en el gateway y el servicio durante la evaluación.
+- **Seed:** `scripts-db/setup.sh --emulator` (local) y `--prod`; despliega las rules e indexes y carga unas 35 tareas para un usuario demo.
+
+---
+
+## 7. Fases de ejecución (≤ 8 h con buffer)
+
+### Fase 0 — Arranque
+- [ ] Iniciar OBS; anotar la hora de inicio en `ia/log.md` *(el log no existe aún; registrar la hora real de inicio de forma retroactiva)*.
+- [x] `git init` y `.gitignore`.
+- [ ] **Primer commit + repo público en GitHub + push** ← urgente: el trabajo no está respaldado.
+- [ ] Estructura de raíz exacta: mover `deploy/` → `sources/deploy/`; eliminar `docs/` de la raíz (vacío) y crear `sources/docs/`.
+- [ ] `firebase init` (Firestore, Hosting) → `firebase.json` / `.firebaserc` dentro de `sources/frontend/` o en `scripts-db/`; habilitar Google en Auth.
+
+### Fase 1 — BMad ← **prioridad 1 (peso 5, hoy en 🔴)**
+- [ ] `npx bmad-method install` (grabado).
+- [ ] PM → `ia/bmad/prd.md`; Architect → `ia/bmad/architecture.md` (describiendo el Go + gateway existentes); SM → `ia/bmad/stories/` (5–7 stories).
+- [ ] Dev + QA: recorrer cada story contra el código existente, registrar la revisión de QA y los ajustes (p. ej., las warnings de Spectral).
+- [ ] `ia/agents/` (mínimo architect.md + dev.md), `ia/prompts/bmad-*.md` y entradas en `ia/log.md`. Push.
+
+### Fase 2 — Servicio Go ✅ (salvo despliegue)
+- [x] Dominio + ULID + validaciones + tests de tabla.
+- [x] Repository Firestore con cursor keyset + repo en memoria.
+- [x] Handlers: list / get / create / patch / complete / delete + middleware de identidad.
+- [x] `go test ./...` en verde; Dockerfile distroless.
+- [ ] Primer despliegue en Cloud Run (privado) → se hace en la Fase 6.
+
+### Fase 3 — Gateway + OAS ✅ (salvo evidencia)
+- [x] OAS 3.1 + reglas propias de Spectral: 0 errores.
+- [ ] Corregir las 6 warnings (`description` en patch, delete, complete…).
+- [x] Fastify: auth Firebase (`AUTH_MODE=dev` para local), validación con el OAS, CORS, rate limit, problem+json.
+- [x] Adapter hacia Go con ID token de servicio (`google-auth-library`); `/me`.
+- [x] Vitest 16/16.
+- [ ] Guardar los prompts de VibeCoding en `ia/prompts/oas-*.md` ← sin esto el peso 5 de N4 queda sin evidencia.
+
+### Fase 4 — Front con SDD 🟡
+- [x] Login con Google (popup → redirect), `AuthGuard`, `AppHeader` (nombre, correo, avatar).
+- [x] Lista con scroll infinito, formulario, completar (tachado), eliminar, toasts y skeletons.
+- [x] Tailwind 3 + font-awesome 7; animaciones (`fade-up`, `pop-in`, `float`, `shimmer`).
+- [x] `date-strategy.ts` con tabla fija de meses y zona `America/Guayaquil` (`NEXT_PUBLIC_TIME_ZONE`).
+- [ ] **Desbloquear el build:** alinear `new SpanishDateFormatStrategy(...)` en `test/date-strategy.test.ts` con el constructor `(timeZone)`; luego `tsc`, `vitest` y `next build` en verde.
+- [ ] Borrar el sobrante `vitest.config.mts` (queda `vitest.config.ts`) y `tsconfig.tsbuildinfo` del control de versiones.
+- [ ] Reescribir `ia/sdd/plan.md` y `ia/sdd/tasks.md` según los archivos reales; guardar los prompts en `ia/prompts/sdd-*.md`.
+- [ ] Prueba manual en el navegador con `NEXT_PUBLIC_DEV_TOKEN` + gateway `AUTH_MODE=dev` + Go con repo en memoria: crear, scroll de 3 páginas, completar y eliminar.
+
+### Fase 5 — Scripts DB y prueba local 🔴
+- [ ] `scripts-db/`: `firestore.rules` (deny all), `firestore.indexes.json` (`userId ASC, createdAt DESC, __name__ DESC`), `seed/tasks.json` (~35) y `setup.sh --emulator|--prod`.
+- [ ] Emulador + seed; recorrer 3 páginas en local contra Firestore (no solo en memoria).
+
+### Fase 6 — Despliegue y pruebas con herramientas 🔴
+- [x] Dockerfiles multi-stage.
+- [ ] `gcloud run deploy` del servicio Go (privado) y del gateway (público, `FRONTEND_ORIGINS` = dominio de Hosting, `AUTH_MODE=firebase`).
+- [ ] `next build` + `firebase deploy --only hosting,firestore`; dominio de Hosting en *Authorized domains*.
+- [ ] Postman y SoapUI contra producción; exportar a `oas/`.
+- [ ] Smoke test: login, crear, scroll de 3 páginas, completar, eliminar y 401 sin token (`curl`). Push.
+
+### Fase 7 — Documentación 🔴
+- [ ] `sources/docs/patterns.md` (tabla §5 con archivo:línea).
+- [ ] `sources/docs/adr/` (ADR-001 stack, ADR-002 export estático).
+- [ ] `readme.md` en la raíz.
+- [ ] `video/README.md`.
+- [ ] `ia/mcp/`, `ia/skills/` (incluyendo las skills instaladas en `.agents/skills` de frontend y service-go) y `ia/tools/`.
+
+### Fase 8 — Bonus GraphQL (solo si todo lo anterior está en verde)
+- [ ] `mercurius` en el gateway: query `tasks(cursor, limit)` sobre `task-facade.ts`.
+
+### Fase 9 — Entrega (7:30–7:50)
+- [ ] Push final; comprobar que el repo es público.
+- [ ] Empaquetar `task-manager.zip` con `/sources /video /oas /scripts-db /ia readme.md`.
+- [ ] Anotar la hora de fin; detener la grabación.
+- [ ] **Enviar el correo** a `lsandoval@grupoasesores.com.mx` con el zip y el enlace al repo y al video.
+
+**Buffer:** 10 min.
+
+---
+
+## 8. Riesgos
+
+| Riesgo | Mitigación |
+|---|---|
+| Paginar en el cliente en vez del back-end | Cursor del servidor + `hasMore`; nunca traer la colección completa |
+| Estructura raíz distinta a la exigida (peso 5) | Árbol §3 creado en la Fase 0; nada de `docs/` en la raíz |
+| Pausa mal documentada que lleve a anular el examen | Protocolo de pausa en `ia/log.md` + reanudar mostrando la misma pantalla |
+| No evidenciar SoapUI/Postman | Ejecutarlos en video en la Fase 6 y versionar los exports en `oas/` |
+| Despliegue (IAM, facturación) consume horas | Primer deploy temprano en la Fase 2 |
+| Popup de Google bloqueado o dominio no autorizado | Fallback a redirect; dominio de Hosting en Authorized domains |
+| Índice compuesto tarda en propagar | Desplegar los indexes en la Fase 2; probar contra el emulador |
+| Cold start en la evaluación | `min-instances=1` |
+| Formato `dd-mmm-yy` incorrecto (`dic.`) | Formatter propio con test |
+| Front no "100% IA" | Prohibido editar a mano; todo cambio vía prompt registrado |
+| Video demasiado grande | Segmentos en almacenamiento externo; enlaces en `video/README.md` |
+| Secretos en el repo | `.env.example`, `.gitignore`, variables en Cloud Run |
+| Pasar de 8 h | Alcance mínimo (§5); GraphQL al final; buffer |
+| Dos agentes editando la misma carpeta | Un agente por carpeta; revisar `git status` antes de cada fase; commits frecuentes |
+| `AUTH_MODE=dev` / `NEXT_PUBLIC_DEV_TOKEN` activos en producción | Solo en `.env` locales; verificar las variables de Cloud Run y el build de Hosting antes del smoke test |
+| Back-end hecho sin rastro BMad | Fase 1 inmediata: los artefactos BMad deben describir y revisar el código real, no uno inventado |
+
+---
+
+## 9. Checklist final de aceptación
+
+- [ ] SSO Google operativo; sin sesión no se ve ninguna tarea (401 verificado con `curl`).
+- [ ] Header con nombre y correo del usuario.
+- [ ] Scroll infinito real contra el back-end (páginas 1→2→3).
+- [ ] Crear, listar, completar (tachado) y eliminar.
+- [ ] Id del sistema; título, descripción, `dd-mmm-yy` y `hh:mm`.
+- [ ] Tailwind + font-awesome; animaciones y transiciones.
+- [ ] 2+ patrones por capa marcados con `// PATTERN:` y listados en `patterns.md`.
+- [ ] `oas/openapi.yaml` válido (Spectral) y alineado con la implementación.
+- [ ] Colección Postman y proyecto SoapUI en `oas/`, ejecutados en video.
+- [ ] Evidencia BMad (≥2 agentes) y SDD en `ia/` y en el video.
+- [ ] Gateway y servicio en Cloud Run; front en Firebase Hosting; Firestore con scripts reproducibles.
+- [ ] Tests unitarios en verde (`go test`, `vitest`); GraphQL si hubo holgura.
+- [ ] `readme.md` reproducible desde cero.
+- [ ] Raíz exacta: `/sources /video /oas /scripts-db /ia readme.md`.
+- [ ] Horas de inicio y fin y pausas registradas en `ia/log.md`.
+- [ ] Repo público, zip generado y correo de finalización enviado.

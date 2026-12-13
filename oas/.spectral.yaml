@@ -1,0 +1,34 @@
+extends: ["spectral:oas"]
+rules:
+  operation-operationId: error
+  operation-operationId-unique: error
+  operation-success-response: error
+  oas3-valid-media-example: off
+  info-contact: off
+  info-description: error
+  contact-properties: off
+  tag-description: error
+  operation-tag-defined: error
+  operation-description: warn
+  no-eval-in-markdown: error
+  no-script-tags-in-markdown: error
+  oas3-api-servers: error
+  oas3-server-not-example.com: off
+  task-manager-problem-json:
+    description: Error responses must use RFC 9457 problem+json.
+    severity: error
+    given: $.paths[*][*].responses[?(@property.match(/^[45]/))]
+    then:
+      field: content
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [application/problem+json]
+  task-manager-operation-summary:
+    description: Every operation needs a summary.
+    severity: error
+    given: $.paths[*][get,post,patch,delete]
+    then:
+      field: summary
+      function: truthy

@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Builds
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+coverage/
+sources/service-go/bin/
+
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+service-account*.json
+!**/.env.example
+
+# Firebase / GCP
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.gcloud/
+.gcloudignore
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Deliverables
+task-manager.zip
+*.mp4
+*.mov
+
+# Go
+sources/service-go/coverage.out
