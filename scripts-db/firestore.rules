@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Firestore access is server-side only. The browser must use the
+    // authenticated gateway; the Go service uses the Admin/server SDK.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

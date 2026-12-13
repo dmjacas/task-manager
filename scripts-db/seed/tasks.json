@@ -1,0 +1,21 @@
+{
+  "description": "Ejemplos para desarrollo/emulador. No contiene datos personales ni secretos.",
+  "tasks": [
+    {
+      "id": "01JEVF8Y0Y5M6E4A7D8M2P3Q4R",
+      "userId": "demo-user",
+      "userEmail": "demo@example.com",
+      "title": "Revisar el tablero",
+      "description": "Validar estados y paginación de tareas.",
+      "status": "pending"
+    },
+    {
+      "id": "01JEVF8Y0Y5M6E4A7D8M2P3Q4S",
+      "userId": "demo-user",
+      "userEmail": "demo@example.com",
+      "title": "Preparar la demostración",
+      "description": "Probar el flujo de inicio de sesión y creación.",
+      "status": "completed"
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# E2E local: servicio Go (repo en memoria) + gateway (AUTH_MODE=dev) + export estático del front.
+# Recorre el mismo flujo que la UI: 401 sin token, /me, crear, scroll de 3 páginas,
+# completar (idempotente), eliminar y 404 posterior. Requiere go, node y curl.
+#
+# Uso:  ia/tools/e2e-local.sh            (levanta y detiene los servicios)
+#       GATEWAY=https://... TOKEN=<Firebase ID token> ia/tools/e2e-local.sh
+#         (entorno ya levantado: crea 25 tareas reales y relaja los conteos exactos)
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+GO_PORT="${GO_PORT:-18080}"
+GW_PORT="${GW_PORT:-18081}"
+TOKEN="${TOKEN:-local-dev-token}"
+LOGDIR="$(mktemp -d)"
+PIDS=()
+
+# Cada servicio corre en su propio grupo (setsid) para detener también a los hijos.
+cleanup() { for p in "${PIDS[@]}"; do kill -- "-$p" 2>/dev/null || true; done; }
+trap cleanup EXIT
+
+wait_for() { for _ in $(seq 1 60); do curl -fs "$1" >/dev/null 2>&1 && return 0; sleep 0.5; done; echo "timeout: $1"; exit 1; }
+
+FRESH=false  # true = repo en memoria recién creado: se pueden exigir conteos exactos
+if [[ -z "${GATEWAY:-}" ]]; then
+  FRESH=true
+  if curl -fs "http://localhost:$GO_PORT/healthz" >/dev/null 2>&1 || curl -fs "http://localhost:$GW_PORT/healthz" >/dev/null 2>&1; then
+    echo "Los puertos $GO_PORT/$GW_PORT ya están en uso; detén esos procesos o cambia GO_PORT/GW_PORT."; exit 1
+  fi
+  (cd "$ROOT/sources/service-go" && go build -o "$LOGDIR/server" ./cmd/server)
+  (cd "$ROOT/sources/service-go" && PORT=$GO_PORT USE_MEMORY_REPO=true exec setsid "$LOGDIR/server" >"$LOGDIR/go.log" 2>&1) &
+  PIDS+=($!)
+  wait_for "http://localhost:$GO_PORT/healthz"
+  (cd "$ROOT/sources/gateway" && NODE_ENV=test PORT=$GW_PORT AUTH_MODE=dev GO_SERVICE_URL="http://localhost:$GO_PORT" \
+     GO_SERVICE_AUDIENCE= FRONTEND_ORIGINS=http://localhost:3000 OAS_PATH="$ROOT/oas/openapi.yaml" \
+     exec setsid node --import tsx src/server.ts >"$LOGDIR/gateway.log" 2>&1) &
+  PIDS+=($!)
+  GATEWAY="http://localhost:$GW_PORT"
+  wait_for "$GATEWAY/healthz"
+fi
+
+PASS=0; FAIL=0
+check() { if [[ "$2" == "$3" ]]; then echo "  ok   $1"; PASS=$((PASS+1)); else echo "  FAIL $1 (esperado '$3', obtenido '$2')"; FAIL=$((FAIL+1)); fi; }
+# Como el front: Content-Type solo cuando hay cuerpo (Fastify rechaza JSON vacío con 400).
+api() { local ct=(); [[ " $* " == *" -d "* ]] && ct=(-H 'Content-Type: application/json')
+        curl -s -o "$LOGDIR/body.json" -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "${ct[@]}" "$@"; }
+jq_() { node -e "const b=JSON.parse(require('fs').readFileSync('$LOGDIR/body.json','utf8'));console.log($1)"; }
+
+echo "E2E contra $GATEWAY"
+
+echo "1. Sin sesión no hay tareas"
+check "GET /tasks sin token -> 401" "$(curl -s -o /dev/null -w '%{http_code}' "$GATEWAY/api/v1/tasks")" 401
+check "token inválido -> 401" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer nope' "$GATEWAY/api/v1/tasks")" 401
+
+echo "2. Header: /me"
+check "GET /me -> 200" "$(api "$GATEWAY/api/v1/me")" 200
+if $FRESH; then check "/me trae correo" "$(jq_ 'b.email')" "local-dev@example.com"
+else check "/me trae correo" "$(jq_ '/@/.test(b.email)')" true; fi
+
+echo "3. Crear 25 tareas"
+created=0
+for i in $(seq -w 1 25); do
+  [[ "$(api -X POST -d "{\"title\":\"E2E tarea $i\",\"description\":\"creada por e2e-local\"}" "$GATEWAY/api/v1/tasks")" == 201 ]] && created=$((created+1))
+done
+check "25 POST /tasks -> 201" "$created" 25
+check "validación: título vacío -> 422 (OAS)" "$(api -X POST -d '{"title":"   "}' "$GATEWAY/api/v1/tasks")" 422
+
+echo "4. Scroll infinito: 3 páginas de 10"
+cursor=""; seen=""; pages=0
+for p in 1 2 3; do
+  url="$GATEWAY/api/v1/tasks?limit=10${cursor:+&cursor=$cursor}"
+  check "página $p -> 200" "$(api "$url")" 200
+  n="$(jq_ 'b.items.length')"; seen="$seen $(jq_ "b.items.map(t=>t.id).join(' ')")"
+  cursor="$(jq_ 'b.nextCursor ?? ""')"; more="$(jq_ 'b.hasMore')"
+  pages=$((pages+1))
+  [[ $p -lt 3 ]] && check "página $p trae 10 y hasMore" "$n/$more" "10/true"
+  [[ $p -eq 3 ]] && $FRESH && check "página 3 trae 5 y cierra" "$n/$more/$cursor" "5/false/"
+done
+dups="$(tr ' ' '\n' <<<"$seen" | sed '/^$/d' | sort | uniq -d | wc -l)"
+total="$(tr ' ' '\n' <<<"$seen" | sed '/^$/d' | wc -l)"
+if $FRESH; then check "25 ids sin duplicados entre páginas" "$total/$dups" "25/0"
+else check "sin duplicados entre páginas" "$dups" 0; fi
+api "$GATEWAY/api/v1/tasks?limit=1" >/dev/null
+check "orden: la más reciente primero" "$(jq_ 'b.items[0].title')" "E2E tarea 25"
+ID="$(jq_ 'b.items[0].id')"
+
+echo "5. Completar"
+check "POST /complete -> 200" "$(api -X POST "$GATEWAY/api/v1/tasks/$ID/complete")" 200
+check "status completed + completedAt" "$(jq_ 'b.status + "/" + (b.completedAt!==null)')" "completed/true"
+first="$(jq_ 'b.completedAt')"
+api -X POST "$GATEWAY/api/v1/tasks/$ID/complete" >/dev/null
+check "idempotente (mismo completedAt)" "$(jq_ 'b.completedAt')" "$first"
+
+echo "6. Eliminar"
+check "DELETE -> 204" "$(api -X DELETE "$GATEWAY/api/v1/tasks/$ID")" 204
+check "GET tras borrar -> 404" "$(api "$GATEWAY/api/v1/tasks/$ID")" 404
+
+echo "7. CORS para el front"
+check "preflight desde localhost:3000" "$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: http://localhost:3000' -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: authorization' "$GATEWAY/api/v1/tasks" | sed 's/^20[04]$/2xx/')" 2xx
+
+echo
+echo "Resultado: $PASS ok, $FAIL fallos (logs en $LOGDIR)"
+[[ $FAIL -eq 0 ]]

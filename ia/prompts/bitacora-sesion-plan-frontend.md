@@ -15,6 +15,8 @@ Los prompts se copian textualmente. Las horas son de Ecuador (UTC-5) y salen de 
 | 6 | 14:42 | Seguimiento del plan |
 | 7 | 14:51 | Evidencia IA (`ia/prompts`) |
 | 8 | 14:53 | Evidencia IA (`ia/prompts`) |
+| 9 | 14:54 | Fase 4 — build, tests y E2E |
+| 10 | 15:05 | Seguimiento del plan |
 
 ---
 
@@ -100,6 +102,28 @@ Durante el trabajo apareció otra sesión de agente escribiendo en la misma carp
 > agrega una seccion claude con tus pronts
 
 **Resultado:** se agregó la sección "Claude" que sigue.
+
+## 9. Desbloquear el build y prueba E2E local
+
+**Prompt**
+> Frontend: arreglar la prueba y el typecheck de date-strategy.test.ts; ahora fallan por desacuerdo entre la firma actual del formatter y la prueba. Falta verificar next build y completar la prueba E2E.
+
+**Resultado:**
+- `test/date-strategy.test.ts`: el test llamaba `new SpanishDateFormatStrategy("es", "America/Bogota")`, pero el constructor solo recibe `(timeZone)`. Se cambió a `new SpanishDateFormatStrategy("America/Bogota")`.
+- `tsc --noEmit` pasa sin errores, `vitest run` pasa 30 de 30 tests en 7 archivos y `next build` genera el export estático (`/`, `/login`, `/tasks`).
+- Nuevo `ia/tools/e2e-local.sh`: levanta Go con el repo en memoria y el gateway con `AUTH_MODE=dev`, y recorre el flujo de la UI contra la API real. Cubre 401 sin token, `/me`, crear 25 tareas, 422 por título vacío, 3 páginas (10 + 10 + 5) sin duplicados, orden por la más reciente, completar idempotente, eliminar seguido de 404, y CORS. Resultado: 20 de 20 ok.
+- Hubo dos fallos que venían del script, no de la app. El script mandaba `Content-Type: application/json` sin cuerpo y Fastify responde 400; el front no lo hace. Además, `go run`/`tsx` dejaban procesos hijos vivos, lo que contaminaba la siguiente corrida. Ahora el script compila el binario y usa `setsid` para detener el grupo completo.
+
+## 10. Actualización del plan de implementación
+
+**Prompt**
+> actualiza el plan de implementacion
+
+**Resultado:** antes de tocar `task-manager.md`, el agente volvió a correr las verificaciones: `go test` y la Vitest del gateway (16/16) en verde, y Spectral con 0 errores y 6 warnings. También revisó el estado de git: 2 commits en `origin/master`. Con eso:
+- Se actualizó "Estado actual" (15:05): el front ya compila, los tests pasan 30/30 y hay una fila nueva para la E2E local (20/20).
+- F3, F6 y N8 se actualizaron con la nueva evidencia. Git pasó de 🔴 a 🟡; falta confirmar que el repo es público.
+- Se reordenaron los próximos pasos, quitando el build, que ya está resuelto. Se agregaron la limpieza de `ia/sdd/` (cita archivos inexistentes) y la prueba de la UI en el navegador.
+- El smoke test de la Fase 6 ahora reutiliza `ia/tools/e2e-local.sh` con `GATEWAY=<url>`.
 
 ---
 

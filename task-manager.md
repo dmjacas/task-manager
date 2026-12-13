@@ -6,10 +6,10 @@
 
 ---
 
-## Estado actual (13-dic-26, 14:43)
+## Estado actual (13-dic-26, 15:05)
 
 ### Resumen
-El código de las tres capas existe y casi todo está probado. Lo que más puntos arriesga ahora **no es código**: falta la evidencia de BMad (peso 5), la estructura de la raíz no es la exigida (peso 5), los scripts de DB y el README no existen, y no hay ningún commit.
+Las tres capas compilan y sus tests están en verde, y el flujo completo funciona en local contra la API (`ia/tools/e2e-local.sh`, 20/20). El código ya está en `origin/master` (2 commits). Lo que más puntos arriesga ahora **no es código**: falta la evidencia de BMad (peso 5), la estructura de la raíz no es la exigida (peso 5), y no existen los scripts de DB, el despliegue ni el README.
 
 ### Verificación ejecutada
 
@@ -17,9 +17,10 @@ El código de las tres capas existe y casi todo está probado. Lo que más punto
 |---|---|---|
 | Servicio Go | `go test ./...` | ✅ domain, handler y pagination en verde |
 | Gateway | `npx vitest run` | ✅ 16/16 |
-| Front | `npx vitest run` | ⚠️ 25/25 tests, pero 1 archivo falla al cargar: `test/date-strategy.test.ts` llama al constructor con 2 argumentos y acepta 1 |
-| Front | `npx tsc --noEmit` / `next build` | ❌ el mismo error rompe el typecheck y, por tanto, el build |
-| OAS | `spectral lint oas/openapi.yaml` | ✅ 0 errores, 6 warnings (faltan `description` en algunas operaciones) |
+| Front | `npx vitest run` | ✅ 30/30 en 7 archivos |
+| Front | `npx tsc --noEmit` / `next build` | ✅ sin errores; export estático de `/`, `/login` y `/tasks` |
+| E2E local (API) | `ia/tools/e2e-local.sh` | ✅ 20/20: 401 sin token, `/me`, crear, 422, 3 páginas (10+10+5) sin duplicados, completar idempotente, eliminar → 404, CORS |
+| OAS | `spectral lint oas/openapi.yaml` | ✅ 0 errores, 6 warnings (faltan `description` en healthz, me, get, patch, delete y complete) |
 
 ### Estado por requisito
 
@@ -27,10 +28,10 @@ El código de las tres capas existe y casi todo está probado. Lo que más punto
 |---|---|---|---|
 | F1 | Google SSO (4) | 🟡 código listo | `auth-context.tsx` (popup → redirect), `AuthGuard`, auth hook del gateway. Faltan Firebase real y el dominio autorizado |
 | F2 | Header nombre + correo (4) | 🟢 | `AppHeader.tsx` + `GET /api/v1/me` |
-| F3 | Scroll con paginador back (5) | 🟢 | Cursor keyset en Go (`pagination/cursor_strategy.go`), `useInfiniteQuery` + `InfiniteSentinel` |
+| F3 | Scroll con paginador back (5) | 🟢 | Cursor keyset en Go (`pagination/cursor_strategy.go`), `useInfiniteQuery` + `InfiniteSentinel`; 3 páginas verificadas por la E2E |
 | F4 | Listar / crear / completar / eliminar (5) | 🟢 | `tasks/page.tsx` + endpoints |
 | F5 | Tachado (4) | 🟢 | `TaskItem.tsx` con `line-through` |
-| F6 | id, título, descripción, `dd-mmm-yy`, `hh:mm` (5) | 🟡 | `date-strategy.ts` con tabla fija de meses (evita `sept`). Falta alinear la firma del constructor con el test |
+| F6 | id, título, descripción, `dd-mmm-yy`, `hh:mm` (5) | 🟢 | `date-strategy.ts` con tabla fija de meses (evita `sept`), probado en `test/date-strategy.test.ts` |
 | F7 | Id del sistema (4) | 🟢 | ULID (`oklog/ulid/v2`) en Go |
 | N1 | **BMad ≥2 agentes (5)** | 🔴 | `ia/agents/`, `ia/prompts/` y `docs/bmad/` están **vacíos**. El back-end existe, pero sin evidencia BMad |
 | N2 | SDD front (5) | 🟡 | `ia/sdd/` existe, pero `plan.md` y `tasks.md` describen archivos que ya no existen |
@@ -39,12 +40,12 @@ El código de las tres capas existe y casi todo está probado. Lo que más punto
 | N5 | Back en Cloud Run (4) | 🔴 | Dockerfiles listos (Go distroless, gateway `node:26-alpine`); sin desplegar |
 | N6 | Front en Firebase Hosting (4) | 🔴 | `output: 'export'` listo; no existe `firebase.json` |
 | N7 | Firestore + scripts (4) | 🔴 | `scripts-db/` **vacío** |
-| N8 | GraphQL + tests (2) | 🟡 | Tests en las 3 capas; GraphQL no implementado |
+| N8 | GraphQL + tests (2) | 🟡 | Tests en las 3 capas + E2E local; GraphQL no implementado |
 | N9 | 2 patrones por capa (4) | 🟢 | Ver §5 (ya marcados con `PATTERN:`); falta `sources/docs/patterns.md` |
 | E1 | SoapUI / Postman (2) | 🔴 | No hay exports en `oas/` |
 | E4 | `readme.md` (2) | 🔴 | No existe |
 | E8 | **Estructura de entrega (5)** | 🔴 | Hay `docs/` y `deploy/` vacíos en la raíz. El Dockerfile del gateway cita `deploy/README.md`, que no existe |
-| — | Git / repo público | 🔴 | `git init` hecho, **0 commits**, sin remoto |
+| — | Git / repo público | 🟡 | 2 commits en `master`, remoto `github.com/dmjacas/task-manager`. Falta confirmar que el repo es público y subir lo pendiente (`ia/tools/`, plan y bitácora) |
 
 ### Desviaciones respecto al plan (aceptadas)
 - **Tailwind 3**, no 4, con `tailwind.config.ts`.
@@ -56,13 +57,13 @@ El código de las tres capas existe y casi todo está probado. Lo que más punto
 - **Proyecto GCP:** `dotted-wind-332118`.
 
 ### Próximos pasos, en orden de puntos en juego
-1. **Commit + push** de lo existente a un repo público (respaldo; condición para la entrega).
-2. **Desbloquear el build del front** (firma del constructor de fecha) y limpiar la configuración duplicada.
-3. **BMad (peso 5):** PRD, arquitectura, stories, agentes y prompts sobre el back-end real.
-4. **Estructura de la raíz (peso 5):** mover `deploy/` → `sources/deploy/`, quitar `docs/` y pasar su contenido a `ia/` y `sources/docs/`.
-5. **`scripts-db/` (peso 4)** + prueba con el emulador.
-6. **Despliegue (pesos 4+4):** Cloud Run ×2 + Firebase Hosting; Postman y SoapUI contra producción.
-7. **SDD y OAS:** actualizar `ia/sdd/` y guardar los prompts `sdd-*` / `oas-*`.
+1. **Commit + push** de lo pendiente y confirmar que el repo es público.
+2. **BMad (peso 5):** PRD, arquitectura, stories, agentes y prompts sobre el back-end real.
+3. **Estructura de la raíz (peso 5):** mover `deploy/` → `sources/deploy/`, quitar `docs/` y pasar su contenido a `ia/` y `sources/docs/`.
+4. **`scripts-db/` (peso 4)** + prueba con el emulador.
+5. **Despliegue (pesos 4+4):** Cloud Run ×2 + Firebase Hosting; Postman y SoapUI contra producción; `e2e-local.sh` con `GATEWAY=<url>` como smoke test.
+6. **SDD y OAS:** actualizar `ia/sdd/` (sigue citando Tailwind 4, `task-date.ts`, `use-tasks.ts` y un modo demo que no existen), borrar `vitest.config.mts` y guardar los prompts `sdd-*` / `oas-*`.
+7. Prueba de la UI en el navegador (la E2E cubre la API, no la pantalla).
 8. `readme.md`, `patterns.md`, `video/README.md` y `ia/log.md`.
 9. GraphQL, solo si sobra tiempo.
 
@@ -283,7 +284,8 @@ Patrones ya implementados y marcados con `PATTERN:` (pendiente: volcarlos con ar
 ### Tests unitarios (estado)
 - **Go ✅:** `domain`, `handler` (con repo en memoria) y `pagination`.
 - **Gateway ✅:** `app.test.ts` (auth, rutas, problem+json) y `oas-validator.test.ts`, 16 tests.
-- **Front ⚠️:** 7 archivos con RTL y MSW (date-strategy, adapter, api-client, form, item, sentinel, store). Falla `date-strategy.test.ts` por la firma del constructor.
+- **Front ✅:** 7 archivos con RTL y MSW (date-strategy, adapter, api-client, form, item, sentinel, store), 30 tests.
+- **E2E local ✅:** `ia/tools/e2e-local.sh` levanta Go (repo en memoria) + gateway (`AUTH_MODE=dev`) y recorre el flujo contra la API, 20 verificaciones. Con `GATEWAY=<url>` y `TOKEN=<id token>` corre contra un entorno ya desplegado.
 
 ### Alcance
 - Ya implementados de más: PATCH, GET por id, rate limit y validación contra el OAS.
@@ -316,7 +318,8 @@ Patrones ya implementados y marcados con `PATTERN:` (pendiente: volcarlos con ar
 ### Fase 0 — Arranque
 - [ ] Iniciar OBS; anotar la hora de inicio en `ia/log.md` *(el log no existe aún; registrar la hora real de inicio de forma retroactiva)*.
 - [x] `git init` y `.gitignore`.
-- [ ] **Primer commit + repo público en GitHub + push** ← urgente: el trabajo no está respaldado.
+- [x] Primer commit + remoto en GitHub + push (`origin/master`).
+- [ ] Confirmar que el repo es **público**.
 - [ ] Estructura de raíz exacta: mover `deploy/` → `sources/deploy/`; eliminar `docs/` de la raíz (vacío) y crear `sources/docs/`.
 - [ ] `firebase init` (Firestore, Hosting) → `firebase.json` / `.firebaserc` dentro de `sources/frontend/` o en `scripts-db/`; habilitar Google en Auth.
 
@@ -346,10 +349,11 @@ Patrones ya implementados y marcados con `PATTERN:` (pendiente: volcarlos con ar
 - [x] Lista con scroll infinito, formulario, completar (tachado), eliminar, toasts y skeletons.
 - [x] Tailwind 3 + font-awesome 7; animaciones (`fade-up`, `pop-in`, `float`, `shimmer`).
 - [x] `date-strategy.ts` con tabla fija de meses y zona `America/Guayaquil` (`NEXT_PUBLIC_TIME_ZONE`).
-- [ ] **Desbloquear el build:** alinear `new SpanishDateFormatStrategy(...)` en `test/date-strategy.test.ts` con el constructor `(timeZone)`; luego `tsc`, `vitest` y `next build` en verde.
-- [ ] Borrar el sobrante `vitest.config.mts` (queda `vitest.config.ts`) y `tsconfig.tsbuildinfo` del control de versiones.
+- [x] **Desbloquear el build:** alinear `new SpanishDateFormatStrategy(...)` en `test/date-strategy.test.ts` con el constructor `(timeZone)`; luego `tsc`, `vitest` y `next build` en verde.
+- [ ] Borrar el sobrante `vitest.config.mts` (Vitest usa `vitest.config.ts`). `tsconfig.tsbuildinfo` ya queda fuera por `.gitignore`.
 - [ ] Reescribir `ia/sdd/plan.md` y `ia/sdd/tasks.md` según los archivos reales; guardar los prompts en `ia/prompts/sdd-*.md`.
-- [ ] Prueba manual en el navegador con `NEXT_PUBLIC_DEV_TOKEN` + gateway `AUTH_MODE=dev` + Go con repo en memoria: crear, scroll de 3 páginas, completar y eliminar.
+- [x] E2E de API local (`ia/tools/e2e-local.sh`, 20/20): 401, `/me`, crear, 3 páginas, completar, eliminar, CORS.
+- [ ] Prueba manual de la UI en el navegador con `NEXT_PUBLIC_DEV_TOKEN` + gateway `AUTH_MODE=dev` + Go con repo en memoria: crear, scroll de 3 páginas, completar y eliminar.
 
 ### Fase 5 — Scripts DB y prueba local 🔴
 - [ ] `scripts-db/`: `firestore.rules` (deny all), `firestore.indexes.json` (`userId ASC, createdAt DESC, __name__ DESC`), `seed/tasks.json` (~35) y `setup.sh --emulator|--prod`.
@@ -360,7 +364,7 @@ Patrones ya implementados y marcados con `PATTERN:` (pendiente: volcarlos con ar
 - [ ] `gcloud run deploy` del servicio Go (privado) y del gateway (público, `FRONTEND_ORIGINS` = dominio de Hosting, `AUTH_MODE=firebase`).
 - [ ] `next build` + `firebase deploy --only hosting,firestore`; dominio de Hosting en *Authorized domains*.
 - [ ] Postman y SoapUI contra producción; exportar a `oas/`.
-- [ ] Smoke test: login, crear, scroll de 3 páginas, completar, eliminar y 401 sin token (`curl`). Push.
+- [ ] Smoke test contra producción: `GATEWAY=<url Cloud Run> TOKEN=<id token> ia/tools/e2e-local.sh` (401, crear, 3 páginas, completar, eliminar) + login y scroll en el navegador. Push.
 
 ### Fase 7 — Documentación 🔴
 - [ ] `sources/docs/patterns.md` (tabla §5 con archivo:línea).
@@ -400,7 +404,7 @@ Patrones ya implementados y marcados con `PATTERN:` (pendiente: volcarlos con ar
 | Secretos en el repo | `.env.example`, `.gitignore`, variables en Cloud Run |
 | Pasar de 8 h | Alcance mínimo (§5); GraphQL al final; buffer |
 | Dos agentes editando la misma carpeta | Un agente por carpeta; revisar `git status` antes de cada fase; commits frecuentes |
-| `AUTH_MODE=dev` / `NEXT_PUBLIC_DEV_TOKEN` activos en producción | Solo en `.env` locales; verificar las variables de Cloud Run y el build de Hosting antes del smoke test |
+| `AUTH_MODE=dev` / `NEXT_PUBLIC_DEV_TOKEN` activos en producción | Solo en `.env` locales; verificar las variables de Cloud Run y el build de Hosting antes del smoke test (con `AUTH_MODE=firebase`, el token `local-dev-token` debe dar 401) |
 | Back-end hecho sin rastro BMad | Fase 1 inmediata: los artefactos BMad deben describir y revisar el código real, no uno inventado |
 
 ---
@@ -418,7 +422,7 @@ Patrones ya implementados y marcados con `PATTERN:` (pendiente: volcarlos con ar
 - [ ] Colección Postman y proyecto SoapUI en `oas/`, ejecutados en video.
 - [ ] Evidencia BMad (≥2 agentes) y SDD en `ia/` y en el video.
 - [ ] Gateway y servicio en Cloud Run; front en Firebase Hosting; Firestore con scripts reproducibles.
-- [ ] Tests unitarios en verde (`go test`, `vitest`); GraphQL si hubo holgura.
+- [ ] Tests unitarios en verde (`go test`, `vitest`) y E2E (`ia/tools/e2e-local.sh`); GraphQL si hubo holgura. *(En local ya están en verde; falta repetirlos sobre el código final.)*
 - [ ] `readme.md` reproducible desde cero.
 - [ ] Raíz exacta: `/sources /video /oas /scripts-db /ia readme.md`.
 - [ ] Horas de inicio y fin y pausas registradas en `ia/log.md`.
